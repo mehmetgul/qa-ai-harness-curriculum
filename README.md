@@ -89,10 +89,38 @@ qa-ai-harness-curriculum/
 ├── phase-06-production-infra.md
 ├── phase-07-build-to-test.md
 ├── phase-08-portfolio-job.md
-├── starter-code/
+├── portal/                          ← interactive student portal (React/Vite) — see below
+├── starter-code/                    ← per-project scaffolds (skeleton + TODOs)
+├── reference-solutions/             ← the finished versions (try the scaffold first)
 ├── glossary-template.md
 └── interview-prep/
 ```
+
+---
+
+## 🖥️ Run the interactive portal locally
+
+The `portal/` folder is a React/Vite web app that turns this curriculum into a trackable,
+interactive experience — progress, a built-in notebook, harness diagrams, a glossary, a
+career hub, and one-click **starter-code / reference-solution** downloads per phase.
+
+```bash
+cd portal
+npm install
+npm run dev        # http://localhost:5173   (or: npm run dev -- --port 5180)
+```
+
+That's it — open the URL it prints. Your progress is stored locally in the browser (no
+server, no account). To serve a production build instead:
+
+```bash
+npm run build      # outputs to portal/dist
+npm run preview    # serves the built site locally
+```
+
+`npm run dev`/`npm run build` first parse the phase markdown and bundle the starter-code
+zips automatically, so the portal always reflects the latest curriculum. Full details in
+[`portal/README.md`](portal/README.md).
 
 ---
 
