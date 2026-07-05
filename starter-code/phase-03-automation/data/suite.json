@@ -1,0 +1,10 @@
+{
+  "name": "smoke-suite",
+  "threshold": 0.7,
+  "cases": [
+    {"id": "q1", "input": "Capital of France?", "target": "Paris", "keywords": ["Paris"]},
+    {"id": "q2", "input": "Reverse a string in Python", "keywords": ["[::-1]"]},
+    {"id": "rag1", "input": "When is the meeting?", "context": "The meeting is at 3pm on Tuesday.", "target": "3pm", "keywords": ["3pm", "Tuesday"]},
+    {"id": "q3", "input": "2+2?", "target": "4", "keywords": ["4"]}
+  ]
+}

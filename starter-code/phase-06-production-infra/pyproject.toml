@@ -1,0 +1,16 @@
+[project]
+name = "eval-prod"
+version = "0.1.0"
+description = "Phase 6 starter — production infrastructure: drift, ASR, and the nightly canary gate"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+eval-prod = "eval_prod.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

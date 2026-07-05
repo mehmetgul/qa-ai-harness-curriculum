@@ -1,0 +1,19 @@
+[project]
+name = "react-agent"
+version = "0.1.0"
+description = "Phase 7 reference — a tiny ReAct agent + a judge that grades its trajectory (finished)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+# live paths only; the agent runs + tests pass without these:
+#   openai    -> llm.RealLLM      anthropic -> judge._default_judge_fn
+live = ["openai>=1.0", "anthropic>=0.40"]
+
+[project.scripts]
+react = "react_agent.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,31 @@
+name: evals
+
+# Runs the eval suite on every PR and blocks the merge on a regression.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pydantic pytest
+      - name: Unit tests
+        run: pytest -q
+      - name: Run eval suite
+        run: python -m eval_suite run --suite data/suite.json --out results.json
+      - name: Regression gate vs baseline
+        run: python -m eval_suite gate --current results.json --baseline baselines/main.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: results.json
+      # Tip: on pushes to main, commit results.json to baselines/main.json so the
+      # gate compares future PRs against the latest known-good pass-rate.

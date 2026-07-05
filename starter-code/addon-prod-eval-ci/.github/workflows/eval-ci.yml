@@ -1,0 +1,34 @@
+name: eval-ci
+
+# The online eval service: a nightly rolling-baseline check + a PR-blocking regression gate.
+on:
+  schedule:
+    - cron: "0 2 * * *"     # 02:00 UTC nightly
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pydantic pytest
+      - name: Unit tests
+        run: pytest -q
+      - name: Regression gate (exits 1 -> blocks the PR on a regression vs the rolling baseline)
+        run: python -m eval_ci gate --run data/incoming.json --history data/history.jsonl
+      - name: Dashboard
+        if: always()
+        run: python -m eval_ci dashboard --history data/history.jsonl --out dashboard.md
+      - name: Upload dashboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-ci-dashboard
+          path: dashboard.md
+      # Tip: after a green run on main, append it to data/history.jsonl so the rolling
+      # baseline tracks the latest known-good pass-rate — that's the "rolling" part.

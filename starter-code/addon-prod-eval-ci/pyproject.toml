@@ -1,0 +1,16 @@
+[project]
+name = "eval-ci"
+version = "0.1.0"
+description = "Add-on starter — the production Eval-in-CI service (rolling baseline, regression gate, drift monitor, dashboard)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+eval-ci = "eval_ci.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

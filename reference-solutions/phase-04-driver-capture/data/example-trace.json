@@ -1,0 +1,11 @@
+{
+  "trace_id": "example-1",
+  "task": "What is 6 times 7?",
+  "spans": [
+    {"id": "s1", "name": "plan", "kind": "llm", "start_ms": 0.0, "end_ms": 100.0, "parent_id": null, "attributes": {"model": "mock-1", "tokens": 40}},
+    {"id": "s2", "name": "search", "kind": "tool", "start_ms": 100.0, "end_ms": 200.0, "parent_id": null, "attributes": {"args": {"q": "What is 6 times 7?"}}},
+    {"id": "s3", "name": "answer", "kind": "llm", "start_ms": 200.0, "end_ms": 300.0, "parent_id": null, "attributes": {"model": "mock-1", "tokens": 60}}
+  ],
+  "final_output": "42",
+  "success": true
+}

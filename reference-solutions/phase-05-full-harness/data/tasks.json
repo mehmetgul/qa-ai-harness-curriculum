@@ -1,0 +1,18 @@
+[
+  {"id": "search-001", "category": "code-search",
+   "prompt": "Find where the answer is computed and report its value.",
+   "end_state_check": "keyword_contains", "expected": "42"},
+  {"id": "bugfix-001", "category": "bug-fix",
+   "prompt": "The tests fail. Find the bug and report the corrected answer.",
+   "end_state_check": "keyword_contains", "expected": "42"},
+  {"id": "refactor-001", "category": "refactor",
+   "prompt": "Rename the constant and confirm the resulting answer.",
+   "end_state_check": "keyword_contains", "expected": "42"},
+  {"id": "multistep-001", "category": "multi-step",
+   "prompt": "Add a step that doubles 21 and report the answer.",
+   "end_state_check": "keyword_contains", "expected": "42"},
+  {"id": "doc-001", "category": "doc-write",
+   "prompt": "Write a one-line note stating the answer.",
+   "judge_rubric": "Does the note state the correct value clearly?",
+   "end_state_check": "keyword_contains", "expected": "42"}
+]

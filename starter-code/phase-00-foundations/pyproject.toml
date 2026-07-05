@@ -1,0 +1,20 @@
+[project]
+name = "provider-compare"
+version = "0.1.0"
+description = "Phase 0 starter — three-provider comparison CLI"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0",
+    "rich>=13.0",
+    "python-dotenv>=1.0",
+    # Real providers are lazy-imported; install the ones you use:
+    #   openai anthropic google-genai tiktoken
+]
+
+[project.optional-dependencies]
+providers = ["openai", "anthropic", "google-genai", "tiktoken"]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

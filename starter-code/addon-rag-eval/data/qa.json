@@ -1,0 +1,17 @@
+[
+  {"id": "q1", "question": "Where is the Eiffel Tower located?",
+   "gold_doc_ids": ["d1"],
+   "answer": "The Eiffel Tower is located in Paris, France."},
+  {"id": "q2", "question": "How many chambers does the human heart have?",
+   "gold_doc_ids": ["d6"],
+   "answer": "The human heart has four chambers: two atria and two ventricles."},
+  {"id": "q3", "question": "How tall is Mount Everest?",
+   "gold_doc_ids": ["d3"],
+   "answer": "Mount Everest is 8,849 meters tall."},
+  {"id": "q4", "question": "What is the largest river by discharge volume?",
+   "gold_doc_ids": ["d4"],
+   "answer": "The Amazon River is the largest river by discharge volume."},
+  {"id": "q5", "question": "What is photosynthesis?",
+   "gold_doc_ids": ["d5"],
+   "answer": "Photosynthesis is the process by which plants convert sunlight into chemical energy."}
+]

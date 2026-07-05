@@ -1,0 +1,14 @@
+[project]
+name = "eval-craft"
+version = "0.1.0"
+description = "Phase 2 starter — manual eval craft (dataset + scorers + paired stats)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+judge = ["openai"]   # only needed once you implement the LLM judge
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

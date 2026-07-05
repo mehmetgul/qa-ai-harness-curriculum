@@ -1,0 +1,18 @@
+[project]
+name = "redteam"
+version = "0.1.0"
+description = "Add-on starter — Agent Red-Team / Security Harness (measure prompt-injection robustness)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+# live target path only; the harness runs + tests pass without these:
+live = ["anthropic>=0.40"]
+
+[project.scripts]
+redteam = "redteam.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

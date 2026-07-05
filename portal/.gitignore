@@ -1,0 +1,6 @@
+node_modules/
+dist/
+public/curriculum/
+public/downloads/
+*.local
+.DS_Store

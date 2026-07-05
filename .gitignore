@@ -1,0 +1,19 @@
+# Python
+.venv/
+.sweepvenv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.env
+
+# Node / portal build (portal/.gitignore also covers these)
+node_modules/
+dist/
+portal/public/curriculum/
+portal/public/downloads/
+
+# Tooling / OS
+.serena/
+.DS_Store
+*.local

@@ -1,0 +1,13 @@
+{
+  "suite": "smoke-suite",
+  "threshold": 0.7,
+  "n": 4,
+  "passed": 4,
+  "pass_rate": 1.0,
+  "results": [
+    {"id": "q1", "passed": true, "score": 1.0},
+    {"id": "q2", "passed": true, "score": 1.0},
+    {"id": "rag1", "passed": true, "score": 1.0},
+    {"id": "q3", "passed": true, "score": 1.0}
+  ]
+}

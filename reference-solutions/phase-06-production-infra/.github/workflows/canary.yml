@@ -1,0 +1,29 @@
+name: nightly-canary
+
+# The always-on production gate: runs every night, and on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 4 * * *"   # 04:00 UTC nightly
+  workflow_dispatch: {}
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-solutions/phase-06-production-infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install (keyless — pydantic + pytest only)
+        run: pip install pydantic pytest
+
+      - name: Unit tests
+        run: pytest -q
+
+      - name: Canary gate (fails the job when the decision is HOLD)
+        run: python -m eval_prod canary --input data/canary.json --fail-on-hold

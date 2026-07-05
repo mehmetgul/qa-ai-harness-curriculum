@@ -1,0 +1,6 @@
+{"id": "2026-07-01T02:00Z", "label": "a1b2c3d main", "pass_rate": 0.90, "mean_cost": 0.0121, "scores": [1.0, 1.0, 0.9, 1.0, 0.8, 1.0, 0.9, 1.0], "passed": true}
+{"id": "2026-07-02T02:00Z", "label": "d4e5f6a main", "pass_rate": 0.92, "mean_cost": 0.0119, "scores": [1.0, 0.9, 1.0, 1.0, 1.0, 0.8, 0.9, 1.0], "passed": true}
+{"id": "2026-07-02T14:10Z", "label": "f00dbad PR#41", "pass_rate": 0.55, "mean_cost": 0.0130, "scores": [0.6, 0.3, 0.5, 0.4, 0.7, 0.2, 0.5, 0.6], "passed": false}
+{"id": "2026-07-03T02:00Z", "label": "9a8b7c6 main", "pass_rate": 0.88, "mean_cost": 0.0124, "scores": [0.9, 1.0, 0.8, 1.0, 1.0, 0.9, 1.0, 0.9], "passed": true}
+{"id": "2026-07-03T20:30Z", "label": "1122334 main", "pass_rate": 0.93, "mean_cost": 0.0118, "scores": [1.0, 1.0, 1.0, 0.9, 1.0, 0.9, 1.0, 0.8], "passed": true}
+{"id": "2026-07-04T02:00Z", "label": "5566778 main", "pass_rate": 0.91, "mean_cost": 0.0120, "scores": [1.0, 0.9, 1.0, 1.0, 0.9, 1.0, 0.8, 1.0], "passed": true}

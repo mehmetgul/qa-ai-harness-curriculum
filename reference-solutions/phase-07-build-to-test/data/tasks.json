@@ -1,0 +1,8 @@
+[
+  {"id": "mult", "question": "What is 6 times 7?", "expected": "42",
+   "policy_id": "mult_direct", "ideal_steps": 1, "ideal_tool": "calculator"},
+  {"id": "france", "question": "What is the capital of France?", "expected": "Paris",
+   "policy_id": "france_direct", "ideal_steps": 1, "ideal_tool": "search"},
+  {"id": "mult_wander", "question": "What is 6 times 7? (agent wanders)", "expected": "42",
+   "policy_id": "mult_wander", "ideal_steps": 1, "ideal_tool": "calculator"}
+]
