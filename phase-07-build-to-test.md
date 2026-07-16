@@ -57,7 +57,7 @@ because you can't deeply diagnose what you can't build.
 
 - Your Phase 5 harness repo (you'll plug new agents into it)
 - Anthropic / OpenAI Python SDKs installed
-- A reference implementation to read: `aider` or `OpenDevin` or `smolagents`
+- A reference implementation to read: `aider` or `OpenHands` or `smolagents`
   (we'll use `smolagents` for cross-reference — small enough to read in a sitting)
 
 ### 💰 API cost budget for this phase
@@ -1174,12 +1174,12 @@ production polish. You'll also find weird tricks you can borrow.
 |---|---|---|
 | `smolagents` (HuggingFace) | Whole codebase (~3K LoC) | Cleanest minimalist agent framework; readable in a sitting |
 | `aider` | `aider/coders/base_coder.py` | Production-quality code agent; clever context management |
-| `OpenDevin` / `openhands` | `agenthub/` directory | Multi-agent + tool-rich; same kind you'll test at work |
+| `OpenHands` (was OpenDevin) | `agenthub/` directory | Multi-agent + tool-rich; same kind you'll test at work |
 
 Read in this order:
 1. Smolagents — get the skeleton
 2. Aider — get production patterns
-3. OpenDevin — get multi-agent complexity
+3. OpenHands — get multi-agent complexity
 
 ### 🧪 LAB 8.1 — Annotate `smolagents`
 
@@ -1526,7 +1526,7 @@ This is a substantially better story than "I used `inspect` and `promptfoo`."
 ### Production frameworks
 - **smolagents** — https://github.com/huggingface/smolagents
 - **aider** — https://github.com/Aider-AI/aider
-- **OpenDevin / OpenHands** — https://github.com/OpenDevin/OpenDevin
+- **OpenHands** (formerly OpenDevin) — https://github.com/All-Hands-AI/OpenHands
 - **Anthropic's "Building effective agents"** — https://www.anthropic.com/research/building-effective-agents
 
 ### Memory / context

@@ -1033,13 +1033,49 @@ Each application:
 - Application includes portfolio URL
 - You set a 7-day follow-up reminder if no response
 
-Companies that hire heavily in this space (always changing — verify):
-- **Frontier model labs:** Anthropic, OpenAI, Google DeepMind, Mistral, Cohere
-- **AI dev tooling:** Cursor, Replit, GitHub, Sourcegraph, Codeium, Cognition
-- **Eval-specific:** Scale AI, Surge AI, MosaicML/Databricks, Argilla, LangChain
-- **Big tech AI groups:** Meta AI, Amazon AGI, Microsoft AI
-- **AI safety orgs:** Anthropic Frontier Red Team, METR, UK AISI, Apollo Research
-- **Startups doing serious eval work:** Braintrust, Patronus, Confident AI, HumanLoop
+#### Where these jobs live
+
+> ⚠️ **Do not treat any company list in a curriculum as current — including this one.**
+> This section was last checked **2026-07**. In the eighteen months before that, an
+> earlier version of this list had already rotted: it named a company that had wound
+> down, listed a rebranded company under its old name, listed its acquirer separately
+> as if they were competitors, and named a lab that had been absorbed years earlier.
+> Nothing about that is unusual for this market. **Categories are durable; company
+> names are not.** Learn the categories, then generate the names yourself — the
+> refresh recipe below takes ten minutes and is always more accurate than this page.
+
+Five buckets hire harness/eval people. The bucket tells you what they'll interview
+you on — which is the part worth memorising:
+
+| Bucket | Who they are | What they'll press you on |
+|---|---|---|
+| **Frontier labs — eval & safety teams** | The handful of orgs training frontier models (Anthropic, OpenAI, Google DeepMind, Meta, and the current challengers) | Methodology depth. Expect "why is your control length-matched?" and "what's your minimum detectable effect?" Your Phase 5 limitations section is the artifact. |
+| **Eval / observability tooling vendors** | The companies whose *product* is the harness — tracing, judging, datasets, regression gates | They need people who **build** harnesses, not use them. Your Phase 4 driver package and Phase 5 layering are the portfolio. |
+| **AI dev-tool companies** | Coding agents, IDEs, code review, autocomplete | Agent trajectory quality and cost-per-task. This is literally your capstone: measuring an agent CLI. Nearest-fit bucket for a classical QA background. |
+| **Big-tech applied AI groups** | Product orgs shipping LLM features at scale | Drift, regression gates, CI integration, governance. Phase 6 is the artifact. |
+| **Safety / evaluation institutes** | Government and non-profit evaluators (e.g. the UK's **AI Security Institute** — renamed from AI *Safety* Institute in 2025; METR; Apollo Research) | Adversarial rigor and honest reporting. Phase 6 M9–M10 and Phase 7 M9 are the artifacts. |
+
+#### The refresh recipe (do this instead of trusting the table)
+
+Ten minutes, and it produces a *current* list targeted at you:
+
+1. **Follow the tools you used.** You built on Inspect AI, promptfoo, and an MCP server.
+   Open each project's contributor graph and see who pays those contributors. People who
+   fund eval tooling hire eval engineers.
+2. **Read the eval papers from the last quarter** and check the author affiliations.
+   Whoever is publishing evals is staffing evals.
+3. **Search the title, not the company** — the title is unstable too, so search several:
+   `Evals Engineer`, `AI Quality Engineer`, `Applied AI — Evaluation`, `Member of
+   Technical Staff, Evals`, `Research Engineer, Evaluation`, `Agent Reliability`.
+   "AI QA Engineer" is the *least* common phrasing for this work.
+4. **Watch the acquisition churn.** In this market the dev-tool bucket consolidates
+   constantly — a company on any list may since have been renamed, acquired, or wound
+   down, and its team is now hiring somewhere else under a new banner. Being able to
+   say "I know your team came over from X" is a genuine signal in an interview.
+5. **Check who is *citing* the benchmarks you know.** If a company's engineering blog
+   discusses trajectory scoring or judge calibration, they have this problem in-house.
+
+Every one of these sources refreshes itself. This page does not.
 
 ### Capstone grading rubric
 

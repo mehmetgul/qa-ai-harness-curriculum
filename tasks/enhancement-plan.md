@@ -75,10 +75,21 @@ own thesis.
         has 6 rows but row 1 ("New PR broke a metric") is the ✅/✅ contrast row showing
         what CI *does* catch. Exactly 5 rows are monitoring-only. The heading is right.
   - [x] "Phase 4 or 4" typo — **DOES NOT REPRODUCE.** No such string in any phase file.
-  - [ ] `orchestration.py` attempts loop-variable leak; `end_state.py` KeyError →
-        graceful error row
-  - [ ] P8 employer list: HumanLoop wound down, Codeium→Windsurf→Cognition acquired,
-        MosaicML absorbed 2023, Scale post-Meta. Regroup by function + dated caveat.
+  - [x] `orchestration.py` attempts loop-variable leak → bound explicitly;
+        `end_state.py` KeyError → three-state verdict (`passed=None` = "not scored").
+        Found a second layer: `bool(end["passed"])` coerced None→False, relabelling
+        "never scored" as "agent got it wrong". Starter's copy fixed too (it's a DONE
+        layer students inherit). 2 regression tests, verified failing against old code.
+  - [x] P8 employer list — **restructured, not merely refreshed**. A fresher snapshot
+        rots in 6 months; the critique's point was to build durable mechanisms. Now
+        organised by the 5 hiring buckets (what each interviews you on, mapped to the
+        artifact that answers it) + a 10-minute "refresh recipe" that generates a
+        current list from self-refreshing sources (contributor graphs, paper
+        affiliations, title searches). The old list's own rot is used as the cautionary
+        example. Dated 2026-07 with an explicit "don't trust this, including this page".
+  - [x] Stale URLs: `inspect.ai-safety-institute.org.uk` → `inspect.aisi.org.uk`
+        (old domain, inconsistent with the 5 other refs); `OpenDevin/OpenDevin` →
+        `All-Hands-AI/OpenHands` (4 sites — repo renamed).
 - [x] 1.2 **DONE** — phase-renumber off-by-one. Reviewers found 3 files; it was 6.
       Every phase from 2 onward wrote one directory back (P2→phase-1/, P3→phase-2/,
       P4→phase-3/, P5→phase-4/, P6→phase-5/, P7→phase-6/). Phase 0 was correct because

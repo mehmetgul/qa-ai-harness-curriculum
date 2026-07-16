@@ -2172,7 +2172,7 @@ and the recommendation is actionable.
 ### Tools you'll touch in later phases (don't install yet)
 - **DeepEval** — https://github.com/confident-ai/deepeval
 - **Ragas** (for RAG evals specifically) — https://docs.ragas.io/
-- **Inspect AI** (UK AISI's eval framework — used in Phase 3) — https://inspect.ai-safety-institute.org.uk/
+- **Inspect AI** (UK AISI's eval framework — used in Phase 3) — https://inspect.aisi.org.uk/
 
 ---
 
