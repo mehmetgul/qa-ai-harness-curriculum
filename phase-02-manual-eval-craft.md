@@ -1945,8 +1945,8 @@ Produce a one-page quality model for **your** eval domain (the caveman token-com
 5. **Commit** `quality_model.yaml` (or `.md`) **and** a `quality_model.png`/table to your learner repo:
 
 ```bash
-rtk git add quality_model.yaml quality_model.md
-rtk git commit -m "Module 11: quality model mapping evals to ISO 25010 + NIST 600-1"
+git add quality_model.yaml quality_model.md
+git commit -m "Module 11: quality model mapping evals to ISO 25010 + NIST 600-1"
 ```
 
 **Deliverable:** one page. A reader who has never seen your tests should finish it knowing *what quality you guarantee* and *what risks you've deliberately scoped in and out.*

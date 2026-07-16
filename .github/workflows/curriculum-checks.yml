@@ -1,0 +1,85 @@
+# The curriculum evals itself.
+#
+# A bootcamp that teaches "honest measurement" and "reproducibility first" has to hold
+# its own material to that bar. Every check here exists because the defect it catches
+# was actually shipped:
+#
+#   code blocks      -> a DEMO learners are told to copy had a hard SyntaxError
+#   lab paths        -> 140 deliverable paths pointed at the wrong phase's directory
+#   reproducibility  -> six references sent learners to a folder on the author's laptop
+#   portal build     -> CRLF made six phases parse to nothing, and the build exited 0
+#
+# None of these were caught by four independent deep reviews. Humans read for meaning;
+# they don't parse. That's what this is for.
+
+name: curriculum-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  curriculum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Every Python block in the curriculum parses
+        run: python scripts/check_code_blocks.py --verbose
+
+      - name: Each phase's labs point at that phase's directory
+        run: python scripts/check_lab_paths.py
+
+      - name: Nothing references a path only the author has
+        run: python scripts/check_reproducibility.py
+
+      - name: The worked example actually runs (no keys, no deps)
+        run: |
+          cd examples/three-arm-eval
+          python eval.py
+
+  portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
+
+      - name: Install
+        working-directory: portal
+        run: npm ci
+
+      # This is the guard that matters most: the parser can drop an entire phase
+      # silently. build-curriculum.mjs exits 1 if any phase yields 0 modules or 0 labs.
+      - name: Curriculum parses to real content (no silent empty phases)
+        working-directory: portal
+        run: npm run curriculum
+
+      - name: Portal builds
+        working-directory: portal
+        run: npm run build
+
+  # Line endings are load-bearing here, not cosmetic: the markdown parser matches
+  # line-anchored headings and produces empty phases against CRLF. .gitattributes pins
+  # eol=lf; this proves the checkout honoured it.
+  line-endings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Phase markdown is LF
+        run: |
+          if grep -lU $'\r' phase-*.md; then
+            echo "::error::CRLF found in phase markdown. The portal parser emits EMPTY phases against CRLF. Check .gitattributes (* text=auto eol=lf)."
+            exit 1
+          fi
+          echo "OK - all phase markdown is LF."

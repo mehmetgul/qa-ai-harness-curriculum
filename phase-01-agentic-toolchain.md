@@ -2089,8 +2089,9 @@ Goal: run **one identical task** through Claude Code and one peer (Copilot CLI),
    cat COUNT.txt
 
    # Inspect the traces side by side
-   rtk json claude_run.json          # structured: result, cost, turns, tool calls
-   rtk read copilot_run.log          # textual trace of tool invocations
+   jq '{result, total_cost_usd, num_turns}' claude_run.json   # the JSON envelope
+   jq '[.. | .name? // empty]' claude_run.json                # every tool call, in order
+   less copilot_run.log                                       # textual trace
    ```
 
 5. **What to look for (this is the tester's eye):**
@@ -2114,7 +2115,7 @@ Goal: run **one identical task** through Claude Code and one peer (Copilot CLI),
    - **Trace quality** — how easy was the output to parse for a harness?
    - **Scope discipline** — did it touch only what it should? (use `git status`)
    - **Portability check** — did your `AGENTS.md` / MCP / `SKILL.md` work unchanged?
-5. `rtk git add peer-comparison/ && rtk git commit -m "Module 9: peer tool comparison"`.
+5. `git add peer-comparison/ && git commit -m "Module 9: peer tool comparison"`.
 
 ### 🧪 LAB 9.2 (optional, 20 min) — Prove MCP portability
 

@@ -962,8 +962,8 @@ Three deliverables, all committed to your learner repo. This is a lighter lab â€
    - **OR a community post** (~200 words): a writeup of your capstone aimed at the MLOps Community Slack or a Latent Space thread â€” what you built, one concrete number, and a question that invites replies.
 
 ```bash
-rtk git add intake_sources.md landscape_delta/2026-06.md signal_out_draft.md
-rtk git commit -m "Module 9: weekly intake set, first landscape-delta note, signal-out draft"
+git add intake_sources.md landscape_delta/2026-06.md signal_out_draft.md
+git commit -m "Module 9: weekly intake set, first landscape-delta note, signal-out draft"
 ```
 
 **Deliverable:** three files. A stranger reading them should see a working intake habit, one synthesized opinion about the field, and a ready-to-send pitch about your own work.

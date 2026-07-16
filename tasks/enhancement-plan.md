@@ -22,10 +22,28 @@ own thesis.
 
 ---
 
+## Wave 0 — DISCOVERED DURING EXECUTION (not in the original review)
+
+- [x] 0.1 **The portal was broken for every Windows learner on a fresh clone.**
+      `core.autocrlf=true` + no `.gitattributes` → markdown checks out as CRLF →
+      the parser's line-anchored regexes match nothing → phases render with zero
+      modules, zero labs, no capstone — and the build exits 0. The author's own copy
+      worked only because git had not yet rewritten those files. This shipped in the
+      initial commit and no reviewer caught it; it surfaced only when a migration
+      script reproduced the same corruption locally.
+      Fixed: `.gitattributes` (`* text=auto eol=lf`) + a build guard. Verified by
+      deliberately re-corrupting a phase (build exits 1) and by cloning fresh with
+      `autocrlf=true` (LF preserved, all checks pass).
+- [x] 0.2 Two further SyntaxErrors found by `check_code_blocks.py` on its first run —
+      both missed by all four deep reviewers. Marked as explicit sketches.
+- [x] 0.3 `rtk` identified: it is the author's **personal** shell wrapper from their own
+      global config, leaked into learner labs in P1/P2/P8. Replaced with `git`/`jq`/
+      `less`; added a guard so personal tooling can't leak again.
+
 ## Wave 1 — Credibility fixes (mechanical, do first)
 
 - [ ] 1.1 Fix verified code bugs
-  - [ ] `debate()` non-default-after-default SyntaxError + undefined `call_llm`
+  - [x] `debate()` non-default-after-default SyntaxError + undefined `call_llm`
         (phase-07-build-to-test.md:1104, :1108, :1113, :1121 — uses `call_llm`,
         file defines `call_claude` at :269)
   - [ ] `JUDGE_MODEL` assigned but never used; comment claims `gpt-4o` is a
@@ -36,17 +54,21 @@ own thesis.
         the embedding model
   - [ ] P5 p95 — `statistics.quantiles(..., method='inclusive')` w/ guarded indexing
         (aggregate.py + markdown.py)
-  - [ ] Phantom `rtk` tool: 7 occurrences across P1 M9, P2 M11, P8 M9 → plain git/jq/cat
+  - [x] Phantom `rtk` tool: 7 occurrences across P1 M9, P2 M11, P8 M9 → plain git/jq/less
   - [ ] P6 M4 malformed 3-col-in-2-col table rows; "five things"/six-row; "Phase 4 or 4"
   - [ ] `orchestration.py` attempts loop-variable leak; `end_state.py` KeyError →
         graceful error row
   - [ ] P8 employer list: HumanLoop wound down, Codeium→Windsurf→Cognition acquired,
         MosaicML absorbed 2023, Scale post-Meta. Regroup by function + dated caveat.
-- [ ] 1.2 Fix the phase-renumber path off-by-one (every learner's artifact tree)
-  - [ ] Phase 2 → 37× `phase-1/`
-  - [ ] Phase 6 → 10× `phase-5/`
-  - [ ] Phase 7 → 11× `phase-6/`
-  - [ ] P3/P4 mixed schemes (`phase-3/`, `phase4/`, `phase3/module10/`) → one convention
+- [x] 1.2 **DONE** — phase-renumber off-by-one. Reviewers found 3 files; it was 6.
+      Every phase from 2 onward wrote one directory back (P2→phase-1/, P3→phase-2/,
+      P4→phase-3/, P5→phase-4/, P6→phase-5/, P7→phase-6/). Phase 0 was correct because
+      it precedes the insertion point. 140 paths via `scripts/fix_lab_paths.py`
+      (reviewed script, not hand edits: replacement order is load-bearing — phase-03
+      holds both its own `phase-2/` and the prior phase's `phase-1/`, so an ascending
+      pass double-shifts; the dry run caught exactly that bug in my first draft).
+      The newer bolted-on modules (`phase3/`, `phase4/`) already had the correct
+      number and were only re-spelled, never shifted.
 - [ ] 1.3 Model modernization via a registry (NOT a shared module — that would couple
       the standalone starter zips)
   - [ ] `models.json` registry + `check-models` script
@@ -56,11 +78,17 @@ own thesis.
         $0.00 today; log a warning on fallthrough.
   - [ ] Port P4 M13's "verify model currency" discipline back to P0/P2/P3.
 - [ ] 1.4 **The curriculum tests itself** (durable mechanism — critique's best idea)
-  - [ ] CI: compile-check every Python block in the markdown (catches `debate()` class
-        of bug at authoring time)
-  - [ ] CI: lint lab paths against the phase number (catches 1.2 recurring)
-  - [ ] CI: check model IDs against `models.json` (catches 1.3 recurring)
-  - [ ] Portal build fails when a phase parses to 0 labs / a LAB heading lacks its marker
+  - [x] `scripts/check_code_blocks.py` — compile-checks every Python block. 132/134
+        parse; the 2 skips are explicitly marked sketches. Found 2 real SyntaxErrors
+        on its first run that four deep reviewers had missed.
+  - [x] `scripts/check_reproducibility.py` — no author-only paths or personal tooling.
+        341 files scanned. Encoding-safe (a cp1252 console crash would have made CI
+        fail on the author's own machine).
+  - [x] Portal `validate()` — build fails loudly if any phase parses to 0 modules/labs
+        or loses its hour total. Proven by deliberate corruption → exit 1.
+  - [ ] CI: lint lab paths against the phase number (guards 1.2 recurring)
+  - [ ] CI: check model IDs against `models.json` (guards 1.3 recurring)
+  - [ ] Wire all checks into a GitHub Actions workflow
 
 ## Wave 2 — Structural reconciliation (the real work)
 

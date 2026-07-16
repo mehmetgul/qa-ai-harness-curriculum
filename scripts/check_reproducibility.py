@@ -30,6 +30,11 @@ SUSPECT_PATTERNS: list[tuple[str, str]] = [
     (r"C:\\Users\\(?!YOU\b|USERNAME\b)[A-Za-z0-9_.-]+\\", "hard-coded Windows home directory"),
     (r"/home/(?!user\b|youruser\b)[a-z0-9_.-]+/", "hard-coded Linux home directory"),
     (r"caveman-main", "reference to an unpublished local checkout"),
+    # The author's personal shell tooling, configured in their own global CLAUDE.md,
+    # leaked into learner-facing labs in three phases. No learner has `rtk` installed,
+    # so `rtk git add ...` is a command-not-found in the middle of a graded deliverable.
+    # Same class of bug as the author-local path: it works on exactly one machine.
+    (r"(?<![\w-])rtk\s+(git|json|read|grep|ls|cargo|npm|gh)\b", "author's personal 'rtk' wrapper (learners do not have it)"),
 ]
 
 # Lines that legitimately discuss the anti-pattern rather than commit it.
