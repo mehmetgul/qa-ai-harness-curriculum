@@ -1810,7 +1810,9 @@ Groundedness and answer relevance are **reference-free** (no gold answer needed 
 | Flaky test → quarantine and bisect | Flaky answer → compute the triad over N runs; the metric that's low *and* variable is your culprit stage. |
 | Page Object isolates UI from logic | Evaluate the **retriever in isolation** with IR metrics (precision@k, recall, MRR, nDCG) before you ever blame the LLM. |
 
-**For the capstone** (measuring the token-compressor "caveman" wrapping Copilot CLI): if you bolt a docs-retrieval step onto caveman so it can answer "how do I use flag X," you've built a RAG system, and "caveman gave a wrong CLI answer" must be split: did caveman's compression **drop the chunk that contained flag X** (retrieval/compression failure — measurable as a context-recall drop), or did it keep the chunk and the model still fumbled (generation)? The triad is how you prove the compressor, not the model, is the regression.
+**For the capstone** (measuring the terse-output instruction "caveman" on Copilot CLI): if you bolt a docs-retrieval step on so the agent can answer "how do I use flag X," you've built a RAG system, and "the agent gave a wrong CLI answer" now has **three** possible culprits, not one. Did retrieval never fetch the chunk containing flag X (context recall)? Did it fetch it and the model still fumbled (generation)? Or did the model get it right and **caveman's terseness truncate the flag out of the final answer** — correct reasoning, lossy delivery?
+
+That third one is the whole reason caveman is worth studying, and it's invisible without the triad. Note where it sits: caveman is an instruction *inside* the context, so it cannot drop a retrieved chunk — retrieval already happened. It can only compress what the agent says about it. Faithfulness stays high (nothing was hallucinated), context recall stays high (the chunk was there), and the answer is still wrong because the useful part got squeezed out on the way to the user. A pass-rate delta alone tells you none of that; it just says "worse", and you go blame the retriever.
 
 ### 🧠 Deep dive — the retriever is just a search engine, and you already test those
 
@@ -1987,7 +1989,7 @@ Deliverable: the results table must show **two distinct metric signatures** that
 
 In Phase 2 you calibrated a single-prompt LLM judge against 50 human-labeled examples. It hit 78% agreement. Ship it, right?
 
-Then you swapped the *order* of the two answers in the A/B comparison and re-ran it. Agreement dropped to 64% — the judge was quietly preferring whichever answer came **first**. You fixed that with a position swap. Then someone pointed out your judge is GPT-4o grading GPT-4o output, and the self-preference bias was inflating your "caveman" compressor's win rate by ~6 points.
+Then you swapped the *order* of the two answers in the A/B comparison and re-ran it. Agreement dropped to 64% — the judge was quietly preferring whichever answer came **first**. You fixed that with a position swap. Then someone pointed out your judge is from the same model family as the system it's grading, and self-preference bias was inflating your "caveman" win rate by ~6 points.
 
 A single prompt asking one model "is this good, yes/no?" is the LLM equivalent of a single `assert element.is_displayed()` with no retry, no wait, no second check. It flakes. The fix isn't a *bigger* judge — it's a **compound** judge: small models doing one job each, chained and cross-checked, measured against humans, and versioned like any other piece of test infrastructure.
 

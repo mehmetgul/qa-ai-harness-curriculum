@@ -126,15 +126,29 @@ own thesis.
 
 ## Wave 2 — Structural reconciliation (the real work)
 
-- [ ] 2.1 Fix the Copilot CLI substrate honestly
-  - [ ] Purge old one-shot `gh copilot suggest` refs (e.g. phase-04:67 `gh copilot --help`)
-  - [ ] Author verifies `~/.copilot/session-store.db` schema + instruction injection
-        (`COPILOT_CUSTOM_INSTRUCTIONS_DIRS`) against the real 2026 CLI, once
-  - [ ] Add mandatory **Lab 3.0 — "verify your SUT is actually agentic"** preflight
-        (does it loop? is there a trajectory? does injection take?) so learners fail fast
-- [ ] 2.2 Define caveman ONCE — currently output-verbosity instruction (P0, arms.py),
-      input-context compressor (P4 M10/M12, P5 M10), and both (reference code). A
-      single-variable experiment cannot have three mechanisms.
+- [x] 2.1 **DONE — substrate fixed, and the diagnosis was confirmed by the repo itself.**
+      The curriculum contained BOTH products: phase-01:2078 installs the *agentic*
+      `@github/copilot`, while phase-04 targeted the *old one-shot* `gh copilot suggest`
+      extension. The reviewers' "the schema is fictional" theory was wrong — the real bug
+      was mixing two products with the same name. Fixed: a comparison table naming both
+      explicitly, prereqs pointing at the agentic one, and the session-schema deep-dive
+      reframed as "verify against YOUR install; if it disagrees, the product is right and
+      this page is wrong" (it's an undocumented internal store, and this ties into M11's
+      OTel punchline about vendor parsers being the By.XPATH of agent testing).
+      Added **LAB 1.0** — does it loop / is there a trajectory / does injection take
+      (BANANA test, both directions, so a leftover file can't contaminate the control).
+      Made it a *tracked* lab in Module 1, not preamble prose — a gate you can't tick is
+      a gate you skip. P4: 20→21 labs, 321→322 tasks. Verified rendering in the portal.
+- [x] 2.2 **DONE — caveman defined once.** Worse than reported: Phase 0 contradicted
+      *itself* (:119 output-verbosity vs :1408 "the prompt you compressed"). Settled by
+      argument, not preference: caveman is an instruction file loaded INTO the context,
+      so it is physically incapable of compressing input before the model reads it — it
+      *is* part of that input. Output-verbosity is the only coherent reading.
+      Authoritative definition box added at first mention (P0 M1) covering what it
+      changes, what it does not, the claim, the risk, and the measured variable. Fixed
+      P0:1408, P4:2070, P3:1813 (which had caveman "dropping retrieved chunks" — now
+      reframed as the *third* RAG culprit: correct reasoning, lossy delivery, which is
+      the genuinely interesting failure the triad exposes).
 - [ ] 2.4 **DISCOVERED 2026-07-16 — Phase 2 M1/M3 are non-runnable for everyone.**
       Six references across P2/P4/P5 send learners to
       `~/IdeaProjects/other-projects/caveman-main/evals/` and assert "you have it

@@ -394,25 +394,51 @@ harness must do this safely, atomically, and roll back on crash.
 
 ### 🧠 Deep dive — Copilot CLI instruction loading
 
-Copilot CLI reads instructions from these paths (per its docs):
+**This mechanism is your entire independent variable.** The treatment arm *is* "caveman
+instructions loaded"; the control arm *is* "not loaded". If injection doesn't reliably
+take, you are not running an experiment — you are running the same arm 900 times and
+reporting the difference as a finding. Nothing later in this phase can rescue that.
 
-- `CLAUDE.md`, `GEMINI.md`, `AGENTS.md` (in git root and cwd)
-- `.github/instructions/**/*.instructions.md`
-- `.github/copilot-instructions.md`
-- `$HOME/.copilot/copilot-instructions.md`
-- `$HOME/.copilot/instructions/**/*.instructions.md`
-- `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` env var
+So: **verify it, don't read about it.** Agent CLIs load instructions from a pile of
+overlapping locations, the precedence between them is rarely documented, and it changes
+between releases. Candidate locations to check on your install:
 
-Your harness has two safe injection strategies:
+- `.github/copilot-instructions.md` and `.github/instructions/**/*.instructions.md`
+- `AGENTS.md` (the cross-tool convention — widely, but not universally, honoured)
+- `$HOME/.copilot/copilot-instructions.md`, `$HOME/.copilot/instructions/**`
+- a custom-instructions directory env var, if your version has one
 
-1. **Env-var-based** (safest) — point `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`
-   at a per-run tempdir; never touch `$HOME/.copilot/`. **Recommended.**
-2. **File-swap** — backup `$HOME/.copilot/instructions/`, write the arm's
-   files, restore at end. Risky if a crash leaves a half-state.
+> Note: `CLAUDE.md` and `GEMINI.md` are *other* agents' conventions. Don't assume your
+> agent reads them — the fact that several tools now cross-read each other's files is
+> exactly why you must test rather than trust a list like this one.
 
-Use option 1 unless `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` doesn't override
-the home dir on your Copilot CLI version (test once, then commit to one
-approach).
+#### The BANANA test — 5 minutes, and it's non-negotiable
+
+You ran this in Phase 4's Lab 0. Do it again here, per candidate location, and write
+down which ones actually work on *your* version:
+
+1. Put a file containing `Always begin your reply with the word BANANA.` in the location.
+2. Run any trivial task.
+3. Did the output start with BANANA?
+4. Delete the file. Re-run. Did BANANA go away?
+
+Both directions matter. If BANANA appears but never leaves, your "control" arm is
+silently contaminated by a leftover file, and your measured effect is zero by
+construction — the most expensive way to learn about state leakage.
+
+Your harness then has two injection strategies:
+
+1. **Env-var-based** (safest, if your version supports it) — point the custom-instructions
+   directory at a per-run tempdir; never touch `$HOME/.copilot/`. **Recommended:** it's
+   per-process, so parallel runs can't collide, and a crash leaves nothing behind.
+2. **File-swap** — back up `$HOME/.copilot/instructions/`, write the arm's files, restore
+   at the end. Works everywhere, but it's global mutable state: one crashed run leaves a
+   half-state that quietly poisons every subsequent arm, and it cannot be parallelised.
+
+Use option 1 if the BANANA test says the env var overrides `$HOME`. If it doesn't,
+use option 2 **and** run single-threaded **and** assert a clean state before every run.
+Whichever you pick, record it in your eval card — "how the treatment was applied" is
+load-bearing methodology, not an implementation detail.
 
 ### 🎥 DEMO — arm injection via env var
 

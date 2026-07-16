@@ -116,9 +116,39 @@ Try these in the tokenizer:
 5. `"{ \"name\": \"Alice\" }"` → 7 tokens (JSON eats tokens fast)
 
 **Observation:** code, JSON, and non-English text use **more tokens per
-character** than English prose. This is why tools like caveman (which
-compresses English filler) cut output tokens by ~75% — they target the
-densest fluff first.
+character** than English prose. English filler, by contrast, is cheap per token but
+there's a *lot* of it — which is the opening for the tool you'll spend this bootcamp
+measuring.
+
+> ### 📌 What "caveman" is — the one definition
+>
+> You'll meet **caveman** in every phase from here on. It's the treatment in your
+> capstone experiment, so pin down exactly what it is now:
+>
+> **caveman is an instruction file** (e.g. `caveman.instructions.md`) that tells an agent
+> to answer in terse, telegraphic, caveman-speak — stripping polite filler, preamble, and
+> restatement. You load it into the agent; you don't run it as a program.
+>
+> | | |
+> |---|---|
+> | **What it changes** | The agent's **output**: fewer words per turn, and often fewer turns |
+> | **What it does NOT change** | Your prompt, the files it reads, or anything else going *in* |
+> | **The claim under test** | It cuts output tokens (its author claims ~75%) |
+> | **The risk under test** | Terseness might drop information the task needed — cheaper but wrong |
+> | **Your measured variable** | Δ(token cost) **and** Δ(correctness), together and always |
+>
+> **Why the "does NOT change" row matters more than it looks:** caveman is loaded *into*
+> the context window. It is physically incapable of compressing your input before the
+> model reads it — it *is* part of that input. So any framing of caveman as squeezing
+> context *before* the model thinks is simply wrong. It shapes what comes out, not what
+> goes in.
+>
+> Hold onto that, because a sloppy version of this distinction is how benchmarks lie: if
+> you don't know precisely which variable your treatment moves, you cannot design a
+> control for it, and every number you publish afterwards is decoration.
+
+That's why a tool like caveman targets the densest fluff first: English prose is where
+the wasted tokens live.
 
 ### 🧪 LAB 1.1 — Tokenizer hunt (15 min)
 
@@ -1375,7 +1405,7 @@ You already know this instinct from Selenium: **never assert on the tooltip text
 | Latency is now variable per prompt | Record per-call latency; flag p95 blowups from runaway thinking. |
 | More compute → more accuracy | Treat thinking budget / effort as a **test parameter**, sweep it, plot accuracy-vs-cost. |
 
-**Capstone tie-in (the "caveman" token-compressor on Copilot CLI):** Copilot can be backed by reasoning models. When you measure whether the caveman compressor preserved meaning, you must compare on the **final answer**, not the thinking — a model can "think" perfectly about the full prompt and still flub the compressed one (or vice-versa). And the compressor's whole pitch is token savings: if you ignore reasoning tokens, you'll overstate the savings, because thinking tokens dwarf the prompt you compressed. Your cost delta has to be `Δ(input + thinking + output)`, not `Δinput`.
+**Capstone tie-in (the "caveman" terse-output instruction on Copilot CLI):** Copilot can be backed by reasoning models, and that wrecks a naive savings claim in two ways. First, **score the final answer, not the thinking** — caveman constrains how the agent *writes*, so a model can reason perfectly and still produce a terse answer that drops the detail the task needed. The thinking looks fine; the answer is wrong. Second, **caveman only shortens the visible output — it cannot touch reasoning tokens.** If a reasoning model burns 4,000 thinking tokens and then writes 200 words instead of 800, you saved a sliver of a much larger bill. Report `Δ(input + thinking + output)`. Quoting a 75% cut in *output* tokens as a 75% cut in *cost* is the single easiest way to publish a number that is technically true and completely misleading.
 
 ### 🧠 Deep dive — faithfulness vs. legibility
 

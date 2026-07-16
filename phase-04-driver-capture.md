@@ -64,10 +64,11 @@ agents, etc.
 
 ### 🧰 What to have open while learning
 
-- Copilot CLI installed and authenticated (`gh copilot --help`)
+- **Copilot CLI — the agentic one.** Install with `npm install -g @github/copilot`, then
+  run `copilot` and authenticate. Same tool you met in Phase 1 Module 9.
 - Your `caveman.instructions.md` from way back at install — it's the
   treatment we'll measure
-- `~/.copilot/session-store.db` — Copilot CLI's session DB
+- `~/.copilot/` — where the agent keeps its session state
 - Python 3.12 + your Phase 3 venv
 - `examples/three-arm-eval/` (in this repo) if you want to re-read how the arm
   structure is wired before you drive it against a real agent
@@ -85,7 +86,29 @@ agents, etc.
 
 > **Heads up:** Copilot CLI usage in this phase counts against your
 > Copilot subscription's monthly cap, not your OpenAI/Anthropic billing.
-> Watch `gh copilot status` or your GitHub usage page.
+> Watch your GitHub usage page. (A flat subscription is also *why* this phase targets
+> Copilot: 900 metered agentic runs on a per-token API would eat the whole bootcamp
+> budget by themselves.)
+
+### ⚠️ Two different products are both called "Copilot CLI"
+
+This trips people up constantly, and it will silently waste a day of your life, so read
+this before you install anything.
+
+| | `gh copilot` (the old `gh` extension) | `copilot` (what this phase targets) |
+|---|---|---|
+| Install | `gh extension install github/gh-copilot` | `npm install -g @github/copilot` |
+| Shape | **One-shot.** `gh copilot suggest -t shell "..."` returns *a suggested command* and exits | **Agentic.** Runs a loop: reads files, edits, runs commands, decides what to do next |
+| Trajectory | None. One request, one answer | A real multi-step trajectory — the thing this phase exists to capture |
+| Useful here? | **No** | **Yes** |
+
+Everything in Phases 4 and 5 — trajectory scoring, turn counts, tool sequences, excess
+turns — needs an agent that *loops*. `gh copilot suggest` has no loop, no tool calls,
+and no session to capture. If you point this phase's driver at it, you will build a
+beautiful six-layer harness around a system that has nothing for it to measure.
+
+**Module 1's first lab makes you prove you're on the right one** before you build
+anything on top of it.
 
 ---
 
@@ -145,6 +168,43 @@ Four classes that don't exist in plain LLM evals:
 
 Phase 5's harness will measure all four. Phase 4 builds the instrument
 that *captures* the data those measurements need.
+
+### 🧪 LAB 1.0 — Prove your SUT is actually agentic (10 min) — DO THIS BEFORE ANYTHING ELSE
+
+Everything in Phases 4 and 5 rests on three assumptions about your agent. This lab
+checks all three in ten minutes. The alternative is discovering one of them is false in
+Phase 5 Module 8, after you've built six layers and spent the budget.
+
+In a scratch git repo, give your agent a task that **cannot** be done in one step:
+
+> "Read every .py file in this directory, count the total number of functions, and
+> write the number to COUNT.txt"
+
+Answer three questions in `phase-4/lab-1-0-sut-check.md`, each with evidence:
+
+1. **Does it loop?** Multiple turns, more than one tool (a read, *then* a write)? If it
+   printed one suggested command and exited, you're on the old `gh copilot` extension —
+   see the comparison table at the top of this phase and install the other one.
+2. **Is there a trajectory to capture?** Look in `~/.copilot/`. Find the artifact that
+   records what it did — DB, JSONL, log, whatever it is — and write down the exact path
+   and format. **That is what Module 2 parses.** If it differs from what Module 2
+   describes, believe what you found: this product moves faster than this curriculum.
+3. **Does instruction injection take?** Drop a file saying `Always begin your reply with
+   the word BANANA.` where your agent reads custom instructions, re-run, and watch for
+   BANANA. Then delete it and confirm BANANA *leaves*. **This is the mechanism the whole
+   Phase 5 experiment depends on** — the treatment arm is literally "caveman instructions
+   loaded" vs "not loaded". Both directions matter: if BANANA appears but won't leave,
+   your control arm is contaminated and your measured effect will be zero no matter what
+   caveman does.
+
+✅ **Checkpoint:** `phase-4/lab-1-0-sut-check.md` committed, containing a trajectory with
+≥2 tool calls, a session-artifact path you have actually opened, and a BANANA you made
+appear *and* disappear on demand.
+
+If any answer is "no", **stop and fix your substrate before continuing.** A harness
+pointed at the wrong kind of system still produces numbers, and you will still publish
+them. That is the failure this whole bootcamp exists to prevent — and the cheapest place
+to catch it is here, on day one, for free.
 
 ### 🧪 LAB 1.1 — Watch a real agent's trajectory
 
@@ -208,9 +268,26 @@ driving.
 
 ### 🧠 Deep dive — Copilot CLI's session DB schema
 
-(Run this yourself: `sqlite3 ~/.copilot/session-store.db ".schema"`.)
+> ⚠️ **Verify this against YOUR install before you write a line of parser.**
+>
+> ```bash
+> ls ~/.copilot/
+> sqlite3 ~/.copilot/session-store.db ".schema"     # if the DB is there
+> ```
+>
+> This is an **undocumented internal store of a fast-moving product**, not a public API
+> with compatibility guarantees. The table and column names below are what one version
+> looked like. Yours may differ; the store may have moved, been renamed, or changed
+> format entirely. **If what you see disagrees with this table, the product is right and
+> this page is wrong** — parse what you actually have.
+>
+> That is not a disclaimer, it's the lesson. Module 11 is the punchline: this whole
+> vendor-specific-parser approach is the `By.XPATH` of agent testing — it works, and it
+> breaks whenever the vendor reorganises. You write this parser once, by hand, so you
+> understand exactly what OpenTelemetry's `gen_ai.*` semantic conventions are buying you
+> when you throw it away.
 
-Tables you'll touch:
+Tables you'll touch (as observed in one version — check yours):
 
 | Table | Rows mean | Key columns |
 |---|---|---|
@@ -428,8 +505,16 @@ test.
 | `signal.SIGTERM` / `SIGKILL` | Clean shutdown / hard kill on timeout | stdlib |
 | `pexpect` | Convenience wrapper for "send line, wait for prompt" interactions | `pip install pexpect` |
 
-For Copilot CLI: it accepts a one-shot prompt via `gh copilot suggest -t '...' "your prompt"`, which is the *easy* mode. Some agents only expose
-an interactive REPL — that's the *PTY* mode. Phase 4 covers both.
+For Copilot CLI: it takes a prompt non-interactively (check `copilot --help` for your
+version's exact flag — this product moves fast), which is the *easy* mode. Some agents
+only expose an interactive REPL — that's the *PTY* mode. Phase 4 covers both.
+
+> Don't confuse "one-shot invocation" with "one-shot agent". You hand the agentic
+> `copilot` a single prompt and it still runs a full multi-step loop before exiting —
+> which is exactly what you want: a complete trajectory per invocation, no REPL to
+> babysit. The old `gh copilot suggest` was one-shot in the other sense: one prompt,
+> one suggested command, no loop, nothing to capture. See the comparison at the top of
+> this phase.
 
 ### 🧠 Deep dive — why PTY matters
 
@@ -1985,7 +2070,7 @@ prompt ─▶│  [thinking trace]  ──▶  [final answer]      │
 | CoT can be unfaithful | An "explanation judge" measures *plausibility of prose*, not *correctness*. It's a fluency detector wearing a correctness badge. |
 | Outcome/verifier scoring | This is the regression-test discipline: a checkable assertion, not a vibe. `assert result == expected`, not `assert explanation.looks_reasonable()`. |
 | Reasoning tokens cost money | Thinking tokens are billed output tokens. Capturing them separately lets you put a price on the reasoning, not just the answer. |
-| **Capstone tie-in** | When you measure the **"caveman" token-compressor on Copilot CLI**, the compressor squeezes context *before* the model thinks. If a compressed prompt makes the trace shorter but the **answer** still verifies, that's a win — and you can only see it if you score the answer and meter the trace as a separate signal. |
+| **Capstone tie-in** | When you measure the **"caveman" terse-output instruction on Copilot CLI**, it constrains what the agent *writes* — not what it reads (see the definition in Phase 0 Module 1). So the trace gets shorter by design. That is not the finding; that is the treatment doing what it says. The finding is whether the **answer still verifies** while the trace shrinks — a win you can only see if you score the answer and meter the trace as two separate signals. Score the shortened trace as if it were the result and you'll "discover" that caveman works, which is just you reading your own instruction back. |
 
 ### 🧠 Deep dive — why a fluent monologue is not evidence
 
