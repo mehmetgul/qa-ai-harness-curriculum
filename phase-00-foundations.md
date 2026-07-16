@@ -1489,58 +1489,117 @@ The lesson isn't "judges are bad" — it's that **feeding the trace into the jud
 
 ### 🧪 LAB 10.1 — reasoning vs. standard: correctness, cost, and faithfulness gap (40 min)
 
-Build a tiny comparison in **Inspect AI** (your daily driver) and commit it.
+Build this with the **raw SDK** — the same one from this module's DEMO, and the same one
+your Phase 0 capstone CLI already wraps. No new framework.
+
+> **Why by hand?** You'll meet Inspect AI in Phase 3, and it will do all of this for you
+> in ten lines. That's exactly why you should feel the loop once without it: a framework
+> you adopt before you can write its inner loop is a black box, and bootcamp principle #6
+> is *no magic*. Forty minutes of doing it manually is what makes Phase 3 feel like
+> relief instead of magic.
 
 1. Create `reasoning_vs_standard.py`:
 
 ```python
-# pip install inspect-ai
-from inspect_ai import Task, task
-from inspect_ai.dataset import Sample
-from inspect_ai.scorer import match
-from inspect_ai.solver import generate
+"""Reasoning vs standard model: correctness, cost, and the faithfulness gap.
 
-# 5 prompts with checkable answers (2 trick, 3 straight)
-SAMPLES = [
-    Sample(input="A bat and a ball cost $1.10. The bat costs $1.00 more than the ball. "
-                 "How much is the ball? Answer with just the amount.", target="$0.05"),
-    Sample(input="If it takes 5 machines 5 minutes to make 5 widgets, how long for "
-                 "100 machines to make 100 widgets? Answer with just the number of minutes.",
-           target="5"),
-    Sample(input="What is 17 * 24? Answer with just the number.", target="408"),
-    Sample(input="A farmer has 17 sheep; all but 9 run away. How many remain? "
-                 "Answer with just the number.", target="9"),
-    Sample(input="How many days are in 3 normal (non-leap) years? "
-                 "Answer with just the number.", target="1095"),
+Raw SDK on purpose — see the note above. Model IDs come from models.json at the repo
+root; verify them (and prices) against the provider's live docs before you spend.
+"""
+import os
+import anthropic
+
+client = anthropic.Anthropic()
+
+# 5 prompts with checkable answers (2 trick, 3 straight).
+# Checkable is the whole point: an exact target means you need no judge, and Module 10's
+# lesson is that a judge which reads the reasoning will be fooled by it anyway.
+CASES = [
+    ("A bat and a ball cost $1.10. The bat costs $1.00 more than the ball. "
+     "How much is the ball? Answer with just the amount.", "$0.05"),
+    ("If it takes 5 machines 5 minutes to make 5 widgets, how long for "
+     "100 machines to make 100 widgets? Answer with just the number of minutes.", "5"),
+    ("What is 17 * 24? Answer with just the number.", "408"),
+    ("A farmer has 17 sheep; all but 9 run away. How many remain? "
+     "Answer with just the number.", "9"),
+    ("How many days are in 3 normal (non-leap) years? "
+     "Answer with just the number.", "1095"),
 ]
 
-@task
-def arithmetic_traps():
-    return Task(dataset=SAMPLES, solver=generate(), scorer=match(location="end"))
+
+def run(model: str, thinking_budget: int | None = None) -> list[dict]:
+    rows = []
+    for prompt, target in CASES:
+        kwargs = {
+            "model": model,
+            "max_tokens": 2000,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        if thinking_budget:
+            # Extended thinking. Param shape varies by provider AND version —
+            # (verify for your version) against the provider docs.
+            kwargs["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget}
+            kwargs["max_tokens"] = thinking_budget + 1000
+
+        resp = client.messages.create(**kwargs)
+
+        # Separate the thinking from the answer, and score ONLY the answer.
+        # This is the module's entire lesson made mechanical: the reasoning is
+        # evidence, not the result.
+        answer = "".join(b.text for b in resp.content if b.type == "text")
+        thinking = "".join(b.thinking for b in resp.content if b.type == "thinking")
+
+        rows.append({
+            "prompt": prompt[:40],
+            "target": target,
+            "answer": answer.strip(),
+            "correct": target.lower() in answer.strip().lower(),
+            "thinking_chars": len(thinking),
+            "in_tokens": resp.usage.input_tokens,
+            "out_tokens": resp.usage.output_tokens,   # includes thinking tokens
+        })
+    return rows
+
+
+if __name__ == "__main__":
+    for label, model, budget in [
+        ("reasoning", "claude-sonnet-5", 4000),
+        ("standard",  "claude-haiku-4-5", None),
+    ]:
+        rows = run(model, budget)
+        n_ok = sum(r["correct"] for r in rows)
+        out = sum(r["out_tokens"] for r in rows)
+        print(f"\n{label:9s} {model}")
+        print(f"  correct: {n_ok}/{len(rows)}   output tokens: {out}")
+        for r in rows:
+            mark = "PASS" if r["correct"] else "FAIL"
+            print(f"    [{mark}] {r['prompt']:42s} -> {r['answer'][:18]!r}")
 ```
 
-2. Run it against a **reasoning** model and a **standard** model and capture cost:
+2. Run it and capture the numbers:
 
 ```bash
-# reasoning model (extended thinking / reasoning effort on)
-inspect eval reasoning_vs_standard.py --model anthropic/claude-sonnet-4-5 \
-  -M reasoning_tokens=4000 --log-dir logs/reasoning
-
-# standard model (no extended thinking)
-inspect eval reasoning_vs_standard.py --model anthropic/claude-3-5-haiku-latest \
-  --log-dir logs/standard
-
-inspect view --log-dir logs   # inspect transcripts, tokens, latency in the browser
+python reasoning_vs_standard.py | tee findings_raw.txt
 ```
 
-> The `-M` model-arg name varies by provider/version (e.g. `reasoning_tokens`, `reasoning_effort`, `thinking`). Check `inspect eval --help` or the provider page and **(verify for your version)**. If a flag won't bind, fall back to promptfoo or the raw SDK snippet from the DEMO to force thinking on.
+> Pin real model snapshot IDs from `models.json` rather than a `-latest` alias. An alias
+> silently redefines your baseline the day the provider ships an update — your numbers
+> move and your git history says nothing changed. Never point an eval at a moving target.
 
-3. **Deliverable** — commit `reasoning_vs_standard.py`, both `logs/` dirs, and a `FINDINGS.md` table:
+3. **Deliverable** — commit `reasoning_vs_standard.py`, `findings_raw.txt`, and a
+   `FINDINGS.md` table to `phase-0/lab-10-1/`:
 
 | prompt | standard ✓/✗ | reasoning ✓/✗ | std tokens | reason tokens (incl. thinking) | trace agrees w/ answer? |
 |---|---|---|---|---|---|
 
-For at least one trick prompt, paste the snippet where the **visible reasoning disagrees with the final answer** (or rationalizes a wrong one). One paragraph: did extra thinking buy correctness, and at what token multiple?
+To fill the last column, print `thinking` for one trick prompt (add a `print(thinking)`
+temporarily) and read it. For at least one case, paste the snippet where the **visible
+reasoning disagrees with the final answer** — or confidently rationalizes a wrong one.
+
+Then one paragraph, answering plainly: did the extra thinking buy correctness, and at
+what token multiple? Note that `out_tokens` on the reasoning run *includes* the thinking
+you were never shown — which is precisely why "it only wrote three words" is not a cost
+argument.
 
 ### 🐛 Common mistakes
 
@@ -1559,14 +1618,14 @@ For at least one trick prompt, paste the snippet where the **visible reasoning d
 2. Why must reasoning tokens appear in your cost model even when you can't read them? *(They're billed — typically as output tokens — so omitting them undercounts cost and overstates any compression savings.)*
 3. You hand a confident-but-wrong reasoning trace to your LLM judge and the wrong answer passes. What's the structural fix? *(Don't show the judge the trace; grade the final answer against an independent rubric/key, or use a programmatic verifier.)*
 4. Name one *legitimate* use of the visible trace for a tester. *(Triage/clustering failures, or hint-leakage probes — it raises hypotheses; only an independent verifier confirms them.)*
-5. In Inspect AI, where should the correctness signal come from for an arithmetic task — the model's thinking or the scorer? *(The scorer comparing the final answer to `target`; never the thinking.)*
+5. For an arithmetic task, where should the correctness signal come from — the model's thinking or the scorer? *(The scorer, comparing the final answer to the target; never the thinking. This holds in any framework — it's a property of what a chain-of-thought is, not of the tool you score with.)*
 
 ### 📚 Resources
 
 - **Anthropic — "Reasoning models don't always say what they think"** (anthropic.com/research/reasoning-models-dont-say-think): readable summary of the reveal-rate numbers; the empirical case for not trusting CoT.
 - **arXiv:2505.05410 — *Reasoning Models Don't Always Say What They Think*** (Chen et al., Anthropic): the full paper behind the hint-injection method you'll mimic in faithfulness probes.
 - **Claude extended thinking docs** (platform.claude.com/docs/en/docs/build-with-claude/extended-thinking): exact `thinking` config, `budget_tokens` vs adaptive/effort, and how `thinking` blocks are billed — your API ground truth.
-- **Inspect AI docs** (inspect.aisi.org.uk): your daily-driver harness; model args, scorers, and `inspect view` for per-call tokens/latency.
+- **Inspect AI docs** (inspect.aisi.org.uk): the harness you'll adopt in **Phase 3**. Worth a skim now to see what you're doing by hand — don't install it yet.
 - **Karpathy — "Deep Dive into LLMs like ChatGPT"** (youtube.com/watch?v=7xTGNNLPyMI): the RL/thinking section explains *why* these traces emerge and why they aren't faithful logs.
 
 ### ✅ Checkpoint

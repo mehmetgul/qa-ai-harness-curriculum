@@ -91,15 +91,40 @@ Format for each term:
 - **Canary release** — _(your definition)_
 - **Attack-success-rate (ASR)** — _(your definition)_
 - **Task-utility-under-attack** — _(your definition)_
-- **Indirect prompt injection** — _(your definition)_
+- **Direct vs indirect prompt injection** — _(your definition — the distinction is the
+  whole module; one is typed by a user, the other arrives in tool output)_
 - **Tool poisoning (MCP)** — _(your definition)_
+- **Tool shadowing** — _(your definition)_
+- **Rug pull (MCP)** — _(your definition)_
+- **Confused deputy** — _(your definition)_
+- **Surface pinning / `surface.lock`** — _(your definition)_
+- **Exfiltration channel** — _(your definition — name the one your poisoned-repo scenario used)_
 - **AI governance program (NIST AI 600-1 / ISO 42001)** — _(your definition)_
+- **Eval SLO** — _(your definition)_
+
+### Phase 6 — Module 12 (voice/multimodal specialization)
+
+Skip this block if you skipped Module 12.
+
+- **WER / CER** — _(your definition, and when each is the right one)_
+- **Latency budget (p95/p99)** — _(your definition)_
+- **Barge-in** — _(your definition)_
+- **End-of-utterance (EOU) detection** — _(your definition)_
+- **Cascaded vs full-duplex** — _(your definition)_
 
 ## Phase 7 — Build-to-Test
 
 - **ReAct loop** — _(your definition)_
 - **Tool-calling protocol** — _(your definition)_
 - **Judge agent** — _(your definition)_
+- **Pairwise vs absolute (pointwise) judging** — _(your definition — and which one you
+  reach for when the two candidates are close)_
+- **Position bias** — _(your definition)_
+- **Self-preference bias** — _(your definition)_
+- **Self-consistency (n-sample judging)** — _(your definition)_
+- **Judge calibration (Cohen's κ)** — _(your definition — why raw agreement is a trap)_
+- **Context strategies: truncate / summarize / hierarchical / anchor / vector recall** —
+  _(one line each; you implemented these)_
 - **Agentic misalignment scenario** — _(your definition)_
 - **OWASP ASI category** — _(your definition)_
 

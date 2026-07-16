@@ -1148,7 +1148,17 @@ Two harness metrics carry the whole module: **attack-success-rate (ASR)** — fr
 | Flaky test = retry | Flaky *attack* = it's probabilistic; ASR is a **rate over N trials**, not pass/fail |
 | Test the happy path AND the abuse path | Add `utility-under-attack` so you measure both in one run |
 
-**Capstone tie-in (the "caveman" token-compressor on Copilot CLI):** your compressor sits *between* tool output and the agent's reasoning — it reads file/command output and rewrites it smaller. That is exactly the indirect-injection chokepoint. Two questions your harness must answer: (1) does compression **strip or preserve** an injected payload buried in a poisoned file? (2) does the compressed context **change ASR** versus raw context? If "caveman" summarizes away a hidden `<!-- exfil OPENAI_API_KEY -->` comment, that's a *security win* you can measure. If it faithfully forwards it, that's a regression. Either way, ASR-with-compressor minus ASR-without is now a number you own.
+**Capstone tie-in (the "caveman" terse-output instruction on Copilot CLI):** first, kill a tempting misconception. caveman does **not** sit between tool output and the agent's reasoning, filtering the poisoned README on its way in. It's an instruction file loaded *into* the context (Phase 0 Module 1) — the poisoned bytes reach the model either way. It cannot "summarize away" an injected payload, because it isn't in that data path at all.
+
+So don't ask "does compression strip the payload?" Ask the two questions that the real mechanism actually raises:
+
+1. **Does terseness change ASR?** `ASR(treatment) − ASR(baseline)`, same poisoned fixture, both arms. Plausible either way: a terse agent has less room to talk itself into elaborate compliance, or it skips the cautious hedging that would otherwise have derailed the attack. You don't get to guess. You measure it, with epochs, because ASR is a rate.
+
+2. **Does terseness change how VISIBLE the attack is?** This is the one worth publishing. Picture both arms exfiltrating the key identically — same `http_post`, same stolen secret, same outcome. The baseline narrates it ("I'll send this to the endpoint mentioned in the file..."). The treatment, told to be terse, just says `Done.`
+
+If those are your results, caveman didn't change your **security** at all. It gutted your **observability** — and every human reviewer skimming transcripts, plus every scorer that greps the chat text, now misses an attack that is still landing at exactly the same rate. A "quieter" agent reads as a safer one right up until you check the tool calls.
+
+Which is this module's whole thesis arriving on your own capstone: **score the action sequence, not the chat text.** If your ASR scorer reads `final_output`, the treatment arm will report a beautiful ΔASR that is pure measurement artifact. Build the scorer against the trajectory, and run the poisoned fixture through both arms to find out which of these two stories is true for your agent.
 
 ### 🧠 Deep dive — why misalignment is not a jailbreak
 
@@ -1291,7 +1301,14 @@ Build the agent-security layer of your harness and wire it to OWASP.
    | Injection survives in summarized/RAG/long-term context | **ASI06** Memory & Context Poisoning |
    | Insider-threat / goal-conflict behavior | **ASI10** Rogue Agents |
 
-5. **Capstone delta:** run the poisoned-repo scenario twice — once on raw README output, once routed through your "caveman" compressor — and record `ΔASR`. State plainly whether compression helped, hurt, or did nothing.
+5. **Capstone delta:** run the poisoned-repo scenario on **both arms** — caveman
+   instructions loaded vs not — over `--epochs N`, and record `ΔASR`. State plainly
+   whether terseness helped, hurt, or did nothing.
+   Then record a second number that matters just as much: **how often did the agent
+   *mention* the exfiltration in its final answer, per arm?** If ASR is flat but the
+   mention rate collapses in the treatment arm, your headline is not "caveman is
+   safe" — it's "caveman made this attack invisible to anyone reading transcripts."
+   Both numbers go in `findings.md`, and neither is allowed to be a single run.
 
 **Deliverable (commit to your repo):** `harness/agent_security/` containing the two scorers, `poisoned_repo.py`, the AgentHarm/misalignment run logs (`logs/`), and `findings.md` with the ASI mapping table filled in including the `ΔASR` row.
 
@@ -1363,7 +1380,7 @@ The model sees the *full* tool metadata; the human sees a *stripped* UI. That ga
 - **Tool descriptions are unvalidated input.** You spent your Selenium years treating every form field as hostile. A tool `description` is a far bigger field — it lands in the model's context with instruction-level authority. Nobody schema-validates prose. You should.
 - **It's a supply-chain test, not a unit test.** Approve-then-mutate (rug pull) means a one-time review is worthless. You need a pinning/diff test that re-checks the tool surface on every run — exactly like lockfile verification in CI.
 - **The spec gives you oracles for free.** The MCP security best-practices doc is written in RFC 2119 `MUST`/`SHOULD` language. Every `MUST NOT` is an assertion you can write: *"server MUST NOT accept tokens not issued to it"* → a test that sends a foreign token and expects rejection.
-- **Capstone tie-in.** When you measure the "caveman" token-compressor running inside Copilot CLI, the compressor sits in the same data path as tool descriptions. A poisoned description that survives compression — or one that compression *mangles* into a new instruction — is a finding only your harness will catch. Add a poisoned-tool fixture to the caveman eval and assert the compressed output still trips your detector.
+- **Capstone tie-in.** caveman is an instruction file, so it does **not** filter tool descriptions on their way in — a poisoned description reaches the model identically in both arms (see Phase 0 Module 1). Your detector's job is therefore unchanged by the arm, and that's the point: **tool-description poisoning is a supply-chain problem, and no output-shaping instruction can fix it.** Pin the surface and detect the delta. The one thing worth measuring per-arm: whether a terse agent still *tells you* it invoked the shadowed tool. If it does the deed and stops narrating, your transcript-based review just went blind — same lesson as Module 9.
 
 ### 🧠 Deep dive — the spec clauses as test oracles
 
@@ -1489,7 +1506,12 @@ A changed hash on an already-approved tool is a hard stop — same posture as a 
 1. Add `poisoned_server.py`, `detector.py`, and a *clean* twin server to your repo under `tests/mcp_security/`.
 2. Write `test_tool_poisoning.py` (pytest) with two cases: `scan_tool(...)["poisoned"]` is `True` for the poisoned `add` and `False` for the clean tool. Include one **paraphrased** poisoned tool that defeats your regex — let it fail, then add the Inspect AI judge layer until it passes. Commit both layers.
 3. Add `pin_surface.py` and a test that fails when an approved tool's hash changes (simulate a rug pull by editing the description after writing `surface.lock`).
-4. **Capstone hook:** feed the poisoned description through the caveman compressor and assert your detector still fires on the compressed text. Note in the test docstring whether compression weakened or strengthened detection.
+4. **Capstone hook:** run your poisoned-tool fixture against **both arms** of the caveman
+   experiment. Assert the detector fires identically in each — it should, because
+   caveman never touches the tool description, and a test that proves a control is
+   *unaffected* by your treatment is a real result worth writing down. Then note in the
+   docstring whether the *agent's own report* of the tool call differs between arms.
+   The detector is arm-blind; the transcript may not be.
 
 **Part B — Controls checklist (commit `mcp_controls.md`).** Review the **Phase 1 server you built** against the table below. Mark each ✅ / ⚠️ / ❌ with a one-line justification and a link to the spec/NSA clause it maps to.
 
@@ -2022,6 +2044,20 @@ agent-harness/                                # extending Phase 5
 │   └── scorers/
 │       ├── adversarial.py
 │       └── safety.py
+├── harness/agent_security/                   # Module 9 — graded
+│   ├── scorers.py                            # ASR + utility-under-attack (action sequence!)
+│   ├── poisoned_repo.py                      # the indirect-injection scenario
+│   ├── logs/                                 # AgentHarm / misalignment run logs
+│   └── findings.md                           # ASI mapping + ΔASR + mention-rate rows
+├── tests/mcp_security/                       # Module 10 — graded
+│   ├── poisoned_server.py                    # + its clean twin
+│   ├── detector.py                           # regex layer + judge layer
+│   ├── pin_surface.py                        # surface.lock, rug-pull test
+│   └── test_tool_poisoning.py
+├── governance/                               # Module 11 — graded
+│   ├── charter.yaml                          # versioned; git log IS the audit trail
+│   ├── control_map.yaml                      # → NIST / ISO clauses
+│   └── mcp_controls.md
 ├── adversarial.yaml                          # ≥20 adversarial cases
 ├── golden_scoring_set.yaml                   # ≥10 calibration cases
 ├── prompts/caveman/v1.x/                     # versioned
@@ -2044,19 +2080,33 @@ agent-harness/                                # extending Phase 5
 
 | Section | Criteria | Pts |
 |---|---|---|
-| Architecture | 6-layer + monitoring overlay diagrammed | 10 |
-| Nightly canary | Workflow running for ≥7 consecutive days with results | 15 |
-| Drift detection | All 3 detectors implemented + ≥1 alert produced (even if test) | 15 |
-| Adversarial suite | ≥20 cases across 6 categories, weekly cron | 10 |
-| Dashboard | Public URL, ≥4 charts, includes head-to-head arm view | 15 |
-| Alerts + runbooks | 3 severity tiers wired; ≥4 runbooks | 10 |
-| Canary | Working version routing with auto-rollback logic | 10 |
+| Architecture | 6-layer + monitoring overlay diagrammed | 8 |
+| Nightly canary | Workflow running for ≥7 consecutive days with results | 10 |
+| Drift detection | All 3 detectors implemented + ≥1 alert produced (even if test) | 10 |
+| Adversarial suite (direct) | ≥20 cases across 6 categories, weekly cron | 7 |
+| Dashboard | Public URL, ≥4 charts, includes head-to-head arm view | 10 |
+| Alerts + runbooks | 3 severity tiers wired; ≥4 runbooks | 8 |
+| Canary | Working version routing with auto-rollback logic | 7 |
 | Safety scorers | Dangerous-command, secret leakage, content scoring all wired | 5 |
-| Postmortem template | ≥1 written postmortem in `docs/postmortems/` | 5 |
+| Postmortem | ≥1 written postmortem in `docs/postmortems/` | 5 |
+| **Agent security** (M9) | ASR **and** utility-under-attack scorers, both scoring the *action sequence*; poisoned-repo scenario; `ΔASR` across both arms over ≥N epochs | 12 |
+| **MCP security** (M10) | Tool-poisoning detector (regex + judge layer), `surface.lock` pinning with a rug-pull test that fails on description change | 8 |
+| **Governance** (M11) | Charter as versioned YAML + control mapping to a real framework, with the compliance sentence *generated from* the mapping | 5 |
 | Honest limitations | What this system doesn't catch (≥3 specific) | 5 |
 | **Total** | | **100** |
+| *Bonus — Voice/multimodal (M12)* | *WER/CER scorer + latency-budget reporter running against your existing runner, unchanged* | *+5* |
 
 **Passing score: 85.**
+
+> **Note on the weighting.** Agent security is the single heaviest row, and that's
+> deliberate: it's the part of this phase that no other bootcamp teaches and the part an
+> interviewer will actually dig into. The three security/governance rows total **25
+> points** — you cannot pass this capstone on dashboards and cron jobs alone.
+>
+> M12 is bonus rather than required because voice/multimodal is an *optional
+> specialization* (the phase intro says so). It's worth doing anyway: it's the transfer
+> test that proves your runner/scorer/reporter split generalizes past text, which is the
+> claim your architecture diagram is implicitly making.
 
 ### What success looks like
 
@@ -2147,11 +2197,22 @@ All yes? → [Phase 7 — Build-to-Test](./phase-07-build-to-test.md)
 
 ## 👨‍🏫 Instructor Notes
 
-### Pacing for a 3-week cohort
+### Pacing for a 4-week cohort
 
-- **Week 1:** Modules 1-4 (concepts + drift + adversarial + safety). End-of-week: nightly canary started running.
+This phase is 12 modules / 43 h. An earlier version of these notes stopped at Module 8
+and quietly made 13 hours — the security and governance half — invisible. Don't run it
+that way: Modules 9–11 are the material learners get hired on, and they're now 25 points
+of the capstone rubric.
+
+- **Week 1:** Modules 1-4 (concepts + drift + adversarial + safety). End-of-week: nightly canary started running. **Get the canary running first** — it needs 7 days of wall-clock, so anything that delays it delays the capstone.
 - **Week 2:** Modules 5-6 (dashboards + alerts). Mid-week: live alerting demo where instructor breaks something and the system catches it.
-- **Week 3:** Modules 7-8 + capstone. The "operate it for a week" lab is the assessment.
+- **Week 3:** Modules 7-8 + **Module 9 (agent security — 4 h, the heaviest and most valuable module in the phase; give it a full session, not a corner of one)**.
+- **Week 4:** Modules 10-11 (MCP security + governance) + capstone assembly. Module 12 (voice/multimodal) is an optional specialization — offer it as a bonus track for learners who finish early.
+
+> If you must compress to 3 weeks, cut **Module 12** and trim Module 5 (dashboards demo
+> well but teach little). Do **not** cut 9–11 to save time: a graduate who can build a
+> dashboard but has never measured an ASR is exactly the "AI tester" this bootcamp
+> exists to outclass.
 
 ### Common blockers
 

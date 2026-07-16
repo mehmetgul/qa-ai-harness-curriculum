@@ -158,17 +158,40 @@ own thesis.
       Fix: ship `examples/three-arm-eval/` — self-contained, keyless, no-deps, honestly
       labelled as an authored teaching example (NOT caveman's real evals). Repoint the
       six references. Cannot use inspect_evals here: P2 forbids Inspect until P3.
-- [ ] 2.3 Integrate the bolted-on layer
-  - [ ] P6 capstone rubric grades M9–12 (agent security ASR+utility, MCP poisoning,
-        governance charter, voice) — currently 13h of the best content is ungraded
-  - [ ] P6 instructor pacing → 12 modules (currently stops at 8)
-  - [ ] P2 capstone identity: M1–9 build text-to-SQL, M10–11 assume caveman/Copilot data
-        the learner never produced. Commit to text-to-SQL; rewrite M10–11 examples.
-  - [ ] P0 M10 Inspect AI lab → raw SDK (Inspect is a Phase 3 tool by the course's own rule)
-  - [ ] Glossary: add MCP terms (rug pull, shadowing, confused deputy, surface pinning),
-        voice (WER/CER, latency budget, barge-in), judging (position bias, pairwise-vs-
-        absolute, self-consistency), memory strategies
-  - [ ] Fix cross-refs: McNemar is M5 not M9; P2 M9 "move to capstone" precedes M10–11
+- [x] 2.3 **DONE — bolted-on layer integrated.**
+  - [x] P6 capstone rubric re-cut: security/governance now **25 of 100** (agent security
+        12, MCP security 8, governance 5), M12 voice as +5 bonus (it's an optional
+        specialization per the phase intro). Artifact tree extended to match — a rubric
+        grading files the tree never mentions is a trap. The completion checklist
+        already demanded M9–12; rubric and checklist finally agree.
+  - [x] P6 instructor pacing → 4 weeks / 12 modules (header + README already said 4wk;
+        only the notes were stuck at the old 3wk/8-module shape, hiding 13h).
+  - [x] **DISCOVERED**: M9/M10 capstone tie-ins were built on caveman-as-middleware
+        ("sits between tool output and the agent's reasoning"). Impossible for an
+        instruction file. Rewrote to the real mechanism — and it yields a *better*
+        lesson: caveman can't strip an injected payload (it's not in that data path),
+        but terseness may leave ASR flat while collapsing whether the agent *narrates*
+        the attack. Same exfil, quieter transcript → observability loss masquerading as
+        a security win. Lands M9's own thesis (score the action sequence, not the text)
+        on the learner's own capstone.
+  - [x] P2 capstone identity: committed to text-to-SQL. M10's Lab 10.1 demanded
+        "caveman vs Copilot" runs the learner never produced (that's Phase 5). Rewrote
+        M10/M11 hooks, labs, and quality-model to use the learner's own three-arm data,
+        with an explicit forward-ref to Phase 5 rather than a false back-ref.
+        Also: instructor notes still cited the deleted caveman-evals demo → now
+        `examples/three-arm-eval/`; "PR to caveman" → a real OSS project (caveman isn't
+        public).
+  - [x] P0 M10 Inspect AI lab → raw SDK. P0 called Inspect "your daily driver" while P2
+        (two phases later) says "don't install yet — Phase 3". Rewrote with the SDK the
+        module's own DEMO uses, and turned the constraint into the lesson (principle #6,
+        *no magic*: feel the loop before adopting the framework). Also killed a
+        `-latest` alias — models.json bans floating aliases in evals.
+  - [x] Glossary: +13 P6 terms (rug pull, shadowing, confused deputy, surface pinning,
+        exfil channel, eval SLO, direct-vs-indirect) with voice in its own skippable
+        block; +7 P7 terms (position bias, self-preference, pairwise-vs-absolute,
+        self-consistency, κ calibration, memory strategies).
+  - [x] Cross-refs: McNemar M9→M5 (M9 is the report module); P2 M9's "Move to capstone"
+        → "Move to Module 10" with a reason why 10–11 must precede the report.
 
 ## Wave 3 — The rigor thread (what makes graduates defensible)
 

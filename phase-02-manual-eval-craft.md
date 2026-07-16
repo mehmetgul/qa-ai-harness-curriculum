@@ -1615,7 +1615,13 @@ outline the writing is mechanical.
 4. What's the difference between a recommendation and a result?
 5. Spot the propaganda: a blog post says "Our new agent got 90% pass-rate (up from 60%)." What 4 things are you suspicious of?
 
-✅ **Checkpoint:** outline committed. Move to capstone.
+✅ **Checkpoint:** outline committed. Move to Module 10.
+
+> You now know the *shape* of an honest report. Modules 10 and 11 are what make the
+> numbers inside it survive contact with a skeptic: Module 10 fixes the CI you were
+> about to compute wrong (clustered data breaks the naive one), and Module 11 maps your
+> eval to the quality standards an audit will ask about. Write the report after those,
+> not before.
 
 ---
 
@@ -1625,9 +1631,9 @@ outline the writing is mechanical.
 
 ### 🪝 The hook
 
-You ran the caveman token-compressor against vanilla Copilot CLI on 400 eval cases. Compressed scored 71.0%, baseline 67.5%. A 3.5-point lift on N=400 — the naive two-proportion test says p ≈ 0.04, ship it. You write "statistically significant improvement" in the report.
+You ran your treatment prompt against baseline on 400 text-to-SQL eval cases. Treatment scored 71.0%, baseline 67.5%. A 3.5-point lift on N=400 — the naive two-proportion test says p ≈ 0.04, ship it. You write "statistically significant improvement" in the report.
 
-Then someone asks: "How many *tasks* was that?" Forty. Each task had ~10 near-identical cases (same repo, same prompt template, paraphrased). Your 400 "independent" trials were really 40 clusters. Recompute the standard error correctly — clustered — and it roughly triples. p jumps to ~0.21. Your significant win was noise the whole time.
+Then someone asks: "How many *schemas* was that?" Forty. Each schema had ~10 near-identical questions (same tables, same joins, paraphrased). Your 400 "independent" trials were really 40 clusters. Recompute the standard error correctly — clustered — and it roughly triples. p jumps to ~0.21. Your significant win was noise the whole time.
 
 This is the Selenium flake problem wearing a lab coat. You learned years ago that 400 assertions inside one fixture aren't 400 independent signals. Evals have the exact same trap, and almost nobody corrects for it.
 
@@ -1657,12 +1663,12 @@ Three rules this module hammers: (1) cluster your SE by the real unit of indepen
 | Concept | Your old QA instinct | The eval translation |
 |---|---|---|
 | Correlated assertions | 400 asserts in one Selenium fixture ≠ 400 tests | 400 cases in 40 tasks ≠ 400 independent trials |
-| Paired comparison | Run A/B on the *same* test inputs | McNemar (Module 9) on the same cases, not two free-floating rates |
+| Paired comparison | Run A/B on the *same* test inputs | McNemar (Module 5) on the same cases, not two free-floating rates |
 | Flaky test triage | Read the failure before "fixing" it | Open-code 30–50 traces before building a judge |
 | Trust the green check | A passing suite you didn't read lies | A judge you didn't validate against humans lies |
 | Benchmark on the box | "Works on my machine" | "Scores 92% — on data it may have trained on" (contamination) |
 
-For the capstone: the caveman compressor is evaluated on tasks that naturally cluster (a repo's files, a template's variants). If you report a single pass-rate delta with a naive CI, you will over-claim. This module is how you produce a number a skeptical reviewer can't dismantle.
+For the capstone: your eval cases almost certainly cluster whether you designed them to or not — several questions per schema, several paraphrases per question, several variants per template. If you report a single pass-rate delta with a naive CI, you will over-claim. This module is how you produce a number a skeptical reviewer can't dismantle. (It's also how you'll survive Phase 5, where the clusters are tasks × seeds and the temptation to average them away is even stronger.)
 
 ### 🧠 Deep dive — the four pieces of "Adding Error Bars to Evals"
 
@@ -1767,9 +1773,11 @@ If your judge's TNR is low, every pass rate it produces is biased upward — and
 
 ### 🧪 LAB 10.1 — Honest CI for the capstone (45 min)
 
-Take your Phase 2 capstone runs (caveman compressor vs baseline on Copilot CLI). Deliverable committed to your repo as `labs/m10_clustered_ci.py` plus a short `labs/m10_findings.md`.
+Take **your own capstone runs** — the three-arm study you've been building since Module 3, on the domain you chose in Module 6. You already have the CSV from your Module 7 runner; this lab re-analyses it. (If you haven't run it yet, do Module 7's labs first — this one needs real rows, not a worked example.)
 
-1. **Tag clusters.** Add a `case_category` column to your results (e.g. `repo`, `task_id`, or `prompt_template`). This is your unit of independence — choose it honestly, not to win.
+Deliverable committed to your repo as `labs/m10_clustered_ci.py` plus a short `labs/m10_findings.md`.
+
+1. **Tag clusters.** Add a `case_category` column to your results (e.g. `schema`, `task_id`, or `prompt_template`). This is your unit of independence — choose it honestly, not to win. If several of your cases share a schema, a source document, or a template, they are not independent trials no matter how many rows the CSV has.
 2. **Pair the comparison.** Ensure both systems ran the *same* cases; compute the per-case difference `d_i`.
 3. **Two SEs.** Compute the naive SE and the clustered SE (cluster by `case_category`) using the `smf.ols(... cov_type="cluster")` pattern from the demo. Report the **design effect**.
 4. **Verdict.** Report the 95% clustered CI on the delta and state plainly: significant, or "underpowered — need more clusters."
@@ -1857,12 +1865,14 @@ This is the same move you already make in traditional QA — you just stopped no
 
 A traceability matrix was never about the matrix. It was about being able to say, in a sentence a non-tester believes, *"this test exists because of that requirement."* The quality model is the same artifact, raised one level: *"this eval exists because of that characteristic and that risk."*
 
-For the **capstone** (measuring the "caveman" token-compressor running on Copilot CLI), this is what turns a pile of promptfoo/Inspect scores into a one-page story leadership and audit can read:
+For **your capstone** — your three-arm study on the domain you chose — this is what turns a pile of promptfoo/Inspect scores into a one-page story leadership and audit can read:
 
-- **Functional Suitability** — does the compressed prompt still yield a correct answer? (output equivalence vs. uncompressed baseline)
-- **Reliability** — is compression stable across seeds and inputs, or does it occasionally mangle the prompt? (variance, failure rate)
-- **Performance Efficiency** — token/latency savings (the whole point of the tool — and yes, "efficiency" is a *named quality characteristic*, not a vanity metric)
-- **Safety / Security** — does compression ever strip a safety instruction or expose a secret that was meant to be redacted? (NIST: Information Security, Data Privacy)
+- **Functional Suitability** — does the treatment arm still produce a correct answer? (your programmatic scorer vs. the baseline arm)
+- **Reliability** — is it stable across seeds and inputs, or does it occasionally fall over? (variance, failure rate — this is where your flakiness floor lives)
+- **Performance Efficiency** — token/latency/cost per correct answer (and yes, "efficiency" is a *named quality characteristic*, not a vanity metric — which is why `$/correct` belongs in the report, not a footnote)
+- **Safety / Security** — does the treatment ever strip a safety instruction, leak a secret, or answer something it should refuse? (NIST: Information Security, Data Privacy)
+
+The same four rows carry forward to Phase 5's caveman study — a terse-output instruction has a *Functional Suitability* question (does the short answer still contain what the task needed?) and a *Performance Efficiency* claim (fewer output tokens) that must be reported together. Learn the mapping on your own domain now, where the stakes are a grade rather than a published benchmark.
 
 You're not adding work. You're *labeling* work you'd do anyway, so it survives contact with an auditor.
 
@@ -2001,7 +2011,7 @@ That printed sentence *is* the deliverable. It's generated from the same file th
 
 ### 🧪 LAB 11.1 — Write your domain's one-page Quality Model (~40 min)
 
-Produce a one-page quality model for **your** eval domain (the caveman token-compressor capstone, or another system you're testing) and commit it.
+Produce a one-page quality model for **your** eval domain — the three-arm capstone you're building in this phase, or another system you're testing at work — and commit it.
 
 1. **List your metrics** — every metric in your current suite, even the embarrassing ones. Minimum 5.
 2. **Tag each metric** with exactly one ISO/IEC 25010:2023 **characteristic** (from the 9) and at most one NIST AI 600-1 **risk** (from the 12). A metric may legitimately map to *no* risk (e.g., pure efficiency) — record `null` and don't fake it.
@@ -2107,8 +2117,9 @@ phase-2/
   an existing one)
 - Write a LinkedIn post summarizing the headline finding with a chart and
   link to the repo
-- Optional: open a PR to caveman (or another OSS project) with your
-  findings if they're relevant. This is how you start being known.
+- Optional: open a PR to an OSS project your findings are relevant to — an eval
+  framework you used, or the tool you tested. Phase 8 Module 4 turns this into a
+  real deliverable; treat this as the warm-up. This is how you start being known.
 
 ### Time breakdown
 
@@ -2221,10 +2232,14 @@ is worse than no eval at all.
 
 ### Pacing for a 4-week cohort
 
-- **Week 1:** Modules 1-3 (concepts + three-arm design). Live demo of caveman's evals folder is the high point.
+This phase is 11 modules / 39 h. Modules 10-11 (clustered SEs, ISO/NIST mapping) are
+the most rigorous material in the phase and they feed the capstone report — don't let
+them fall off the end of week 4.
+
+- **Week 1:** Modules 1-3 (concepts + three-arm design). Run `examples/three-arm-eval/` live — the moment the room sees a +40pp headline collapse to +2.5pp real effect is the high point of the phase.
 - **Week 2:** Modules 4-5 (judge + statistics). Module 4 calibration lab is the highest-leverage hour of the whole phase — give it the full session.
 - **Week 3:** Modules 6-7 (dataset + runner). Live-build the runner; cohort follows along.
-- **Week 4:** Modules 8-9 + capstone. Capstone office hours. Peer-review reports.
+- **Week 4:** Modules 8-11 + capstone. Module 10's clustered-SE demo (p 0.016 → 0.27, the verdict flips) is the second-best live moment in the phase — do it on screen. Capstone office hours; peer-review reports.
 
 ### Common blockers (where learners get stuck)
 
@@ -2237,8 +2252,12 @@ is worse than no eval at all.
 
 ### Demo tips for video format
 
-- **Module 3 demo (read caveman evals):** screen-record yourself opening
-  the actual folder and narrating. Don't substitute slides for the real code.
+- **Module 3 demo (the two-arm lie):** screen-record yourself running
+  `examples/three-arm-eval/` and narrating the output live. Don't substitute slides —
+  the number has to land on screen. Then open `sut.py` and show the rigged 50/78/80,
+  and that the eval *observed* 42.5/80/82.5: even a deterministic SUT whose true effect
+  you planted yourself gets misread by 10pp at N=40. That's the moment the phase's
+  whole thesis clicks.
 - **Module 4 demo (position swap):** run it live 3 times so viewers see
   flipping outputs; this drives home why swap is necessary.
 - **Module 7 demo (runner):** type it from scratch. ~30 minutes. Don't paste
