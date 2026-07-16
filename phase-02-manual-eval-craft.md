@@ -51,11 +51,12 @@ By the end of Phase 2 you will have hand-graded so many outputs that you'll
 ### 🧰 What to have open while learning
 
 - Terminal + VS Code
-- Your `phase-0/` repo from last phase (you'll extend it into `phase-1/`)
+- Your `phase-0/` repo from Phase 0 (you'll extend it into `phase-2/`) — note this is
+  the provider-comparison CLI, not Phase 1's `.claude` toolkit
 - A reading tab open on **Hamel Husain's eval blog**: https://hamel.dev/blog/posts/evals/
-- The **caveman repo's `evals/` folder** — you have it locally at
-  `~/IdeaProjects/other-projects/caveman-main/evals/`. We'll dissect it in
-  Module 3.
+- The worked example in this repo at **`examples/three-arm-eval/`** — ~200 LOC, no
+  dependencies, no API keys. Run it with `python eval.py`. We dissect it in Modules 1
+  and 3.
 
 ### 💰 API cost budget for this phase
 
@@ -152,16 +153,28 @@ are usually wrong — they didn't fix the SUT boundary across arms.
 
 ### 🎥 DEMO — anatomy of one real eval
 
-Open `~/IdeaProjects/other-projects/caveman-main/evals/` in VS Code.
-Look at one task definition. You'll see the four parts:
+Open `examples/three-arm-eval/` in this repo. Run it first — it needs no keys and
+no installs:
 
-- **Input** → the user prompt the agent is asked to handle
-- **SUT** → an LLM with or without the caveman system prompt
-- **Expected** → a rubric ("output should be concise, structured, etc.")
-- **Scorer** → an LLM-as-judge prompt that returns a score
+```bash
+cd examples/three-arm-eval && python eval.py
+```
 
-Notice they don't write a single `assert`. The whole eval is **structured
-data + scoring code**. That's the pattern you're learning.
+Now read the four parts, each deliberately in its own place:
+
+- **Input** → `TASKS` in `dataset.py` — the questions the SUT is asked
+- **SUT** → `run_arm()` in `sut.py` — the system under test, here a deterministic fake
+- **Expected** → the `expected` field on each `Task`
+- **Scorer** → `score()` in `eval.py` — the code that decides pass or fail
+
+Notice there isn't a single `assert`. The whole eval is **structured data + scoring
+code**. That's the pattern you're learning.
+
+Notice also that the four parts are *separable*: `dataset.py` has no idea what the SUT
+is, and `sut.py` has no idea how it will be scored. That separation is not tidiness —
+it's what lets you swap the system under test without rewriting the questions, and
+re-score a captured run without paying to re-run it. You'll build a harness on exactly
+that seam in Phase 4.
 
 ### 🧪 LAB 1.1 — Map an eval you've already done unconsciously
 
@@ -169,7 +182,7 @@ Pick something you've recently asked ChatGPT/Copilot to do where you decided
 the answer was "good" or "bad." (e.g., wrote a regex, summarized a doc,
 generated a function.)
 
-Create `phase-1/lab-1-1-eval-map.md` and fill in the four parts:
+Create `phase-2/lab-1-1-eval-map.md` and fill in the four parts:
 
 ```markdown
 ## My informal eval
@@ -268,7 +281,7 @@ So you usually drop down one or two levels:
 
 ### 🎥 DEMO — five scorers for "SQL: top 5 products by revenue this quarter"
 
-Create `phase-1/demos/scorers.py`:
+Create `phase-2/demos/scorers.py`:
 
 ```python
 """Five scoring methods for the same SQL eval task."""
@@ -358,7 +371,7 @@ if __name__ == "__main__":
     # Skip method 5 in demo
 ```
 
-Run it: `python phase-1/demos/scorers.py`
+Run it: `python phase-2/demos/scorers.py`
 
 ✅ **You should see:**
 - Method 1 = `False` (whitespace differs from constant)
@@ -375,7 +388,7 @@ Pick **one** input from your Phase 0 work (or use the SQL above). Get **one**
 output from one model. Write a scorer for each of the 5 methods (where
 possible — sometimes method 1 doesn't apply).
 
-Create `phase-1/lab-2-1-five-scorers.md` and document:
+Create `phase-2/lab-2-1-five-scorers.md` and document:
 
 - For each method: does it apply? Pass or fail? Why?
 - Which method gave the most informative result?
@@ -463,25 +476,42 @@ For some experiments you'll want **four or more arms**:
 For your capstone, **three arms is the minimum**. If you're publishing a
 result, add `prior_art` or `ablation`.
 
-### 🎥 DEMO — read a credible eval
+### 🎥 DEMO — watch a two-arm read lie to you
 
-Open `~/IdeaProjects/other-projects/caveman-main/evals/` and look at how
-their experiments are structured. You'll see:
+Don't take the three-arm rule on faith. Run the experiment:
 
-- One folder per task
-- One file per arm (baseline / control / treatment)
-- Each arm has the *exact same task input* — only the system prompt changes
-- Results report all three numbers side by side, with the control as the
-  honest comparator
+```bash
+cd examples/three-arm-eval && python eval.py
+```
 
-That's why their savings claims hold up. Their methodology forces them to be
-honest. Yours will too.
+The system under test is a **deterministic fake** — `sut.py` hard-codes exactly how
+good each arm is, so you already know the true answer before you start. That's the
+point: it lets you check whether the *methodology* recovers a truth you planted.
+
+Read the output. The vendor's headline is **+40pp** (treatment vs baseline). The
+technique's real contribution is **+2.5pp** (treatment vs control). The script says it
+plainly: **94% of that headline is prompt length, not technique.** A two-arm study
+cannot separate those two numbers — it reports the +40 and stops.
+
+Then open `sut.py` and read the `PROMPTS` dict. Notice what makes the control honest:
+it's **length-matched** (~28 words vs treatment's ~29) but content-free. It tells the
+model to be careful without telling it *how*. Get that wrong — a 5-word control against
+a 200-word treatment — and you've measured prompt length while believing you measured
+your idea.
+
+One more thing to notice, and it's the uncomfortable one. The rigged skill levels are
+50/78/80, but the eval *observes* 42.5/80/82.5. Nothing is broken — that's sampling
+noise at N=40, and it's big enough to inflate the headline from +30pp to +40pp. Even
+with a rigged, deterministic SUT whose true effect you planted yourself, forty cases
+misread the result by ten points. Hold that thought until Module 5.
+
+Methodology is what forces honesty. Yours will too.
 
 ### 🧪 LAB 3.1 — Reproduce the three-arm shape
 
 Pick any prompt-engineering blog post you've read in the last month. Find
 their headline claim ("X improved Y by Z%"). Now write
-`phase-1/lab-3-1-arm-audit.md` answering:
+`phase-2/lab-3-1-arm-audit.md` answering:
 
 1. What was their **baseline**? (often: nothing, or the raw model)
 2. Did they have a **control**? (a *generic* prompt of similar style/length)
@@ -495,7 +525,7 @@ training your nose to smell propaganda.
 ### 🧪 LAB 3.2 — Design your three arms
 
 For the domain you'll pick in Module 6, draft your three system prompts in
-`phase-1/arms.yaml`:
+`phase-2/arms.yaml`:
 
 ```yaml
 baseline: ""
@@ -527,7 +557,7 @@ modules. But commit baseline + control now so you can't fudge them later.
 4. The blog post said "+30% pass-rate from our new prompt." After running their experiment with all three arms, you find: baseline = 50%, control = 78%, treatment = 80%. What's the real story?
 5. Why must SUT boundaries be identical across all three arms?
 
-✅ **Checkpoint:** `phase-1/arms.yaml` exists with baseline + control filled in. Move to Module 4.
+✅ **Checkpoint:** `phase-2/arms.yaml` exists with baseline + control filled in. Move to Module 4.
 
 ---
 
@@ -595,7 +625,7 @@ For **absolute scoring** (CI thresholds, longitudinal tracking): use pointwise.
 
 ### 🎥 DEMO — build a position-swap pairwise judge
 
-Create `phase-1/demos/pairwise_judge.py`:
+Create `phase-2/demos/pairwise_judge.py`:
 
 ```python
 """Pairwise judge with position-swap bias control."""
@@ -682,7 +712,7 @@ capstone numbers will be junk.
    - Try a stronger judge model
    - Repeat until ≥80%.
 
-Commit `phase-1/lab-4-1-calibration.md` with:
+Commit `phase-2/lab-4-1-calibration.md` with:
 - Your 20 human grades
 - Judge grades
 - Agreement rate
@@ -701,7 +731,7 @@ A wins. If it's not ~50%, you have measurable position bias.
 Record: `% wins for position A = ___`. If it's >60% or <40%, you have a
 problem — and that's exactly why position swap exists.
 
-Commit `phase-1/lab-4-2-position-bias.md`.
+Commit `phase-2/lab-4-2-position-bias.md`.
 
 ### 🐛 Common mistakes in Module 4
 
@@ -806,7 +836,7 @@ cases to detect the same effect.
 
 ### 🎥 DEMO — McNemar's test on paired pass/fail
 
-Create `phase-1/demos/significance.py`:
+Create `phase-2/demos/significance.py`:
 
 ```python
 """McNemar's test for paired pass/fail across two arms."""
@@ -854,7 +884,7 @@ Before you run your capstone, decide:
 - **What absolute difference between treatment and control would matter?**
   (e.g., "+5% would mean my prompt is worth shipping")
 - **Look up that row in the sample-size table above.**
-- **Commit `phase-1/lab-5-1-power.md`** with:
+- **Commit `phase-2/lab-5-1-power.md`** with:
   - Your minimum effect of interest (MEI)
   - The N you need to detect it
   - Your budget in $ for the full eval
@@ -958,7 +988,7 @@ gives you both vetted hardness and personal investment.
 
 ### 🎥 DEMO — anatomy of a good case
 
-Create `phase-1/dataset/cases.yaml` and start with these case templates:
+Create `phase-2/dataset/cases.yaml` and start with these case templates:
 
 ```yaml
 - id: 001
@@ -998,7 +1028,7 @@ the difference between a maintainable eval suite and a graveyard.
 
 ### 🧪 LAB 6.1 — Pick your domain and write your first 10 cases
 
-Commit `phase-1/lab-6-1-domain.md`:
+Commit `phase-2/lab-6-1-domain.md`:
 
 ```markdown
 ## My domain: [domain name]
@@ -1009,7 +1039,7 @@ Commit `phase-1/lab-6-1-domain.md`:
 - **Five example (prompt, expected) pairs:** [hand-write 5]
 ```
 
-Then write 10 more cases in `phase-1/dataset/cases.yaml`. Distribute:
+Then write 10 more cases in `phase-2/dataset/cases.yaml`. Distribute:
 - 4 easy
 - 5 medium
 - 1 adversarial (deliberately ambiguous, or asks for something nonsensical)
@@ -1022,10 +1052,10 @@ Expand to **30 total cases**:
 - 3 hard (CTEs, window functions, multi-step reasoning)
 - 2 adversarial
 
-**Move 6 cases (20%) to `phase-1/dataset/holdout.yaml`**. Tag them. **Never
+**Move 6 cases (20%) to `phase-2/dataset/holdout.yaml`**. Tag them. **Never
 look at the model's output on these until your capstone is done.**
 
-Document distribution in `phase-1/dataset/README.md`:
+Document distribution in `phase-2/dataset/README.md`:
 - Total cases, breakdown by difficulty and category
 - Hold-out IDs (so future you can't accidentally peek)
 - Source for each case (hand-written / public benchmark / synthesized)
@@ -1049,7 +1079,7 @@ Document distribution in `phase-1/dataset/README.md`:
 4. What metadata should every case have?
 5. Why include adversarial / ambiguous cases?
 
-✅ **Checkpoint:** `phase-1/dataset/` has 24 working cases + 6 hold-out, all with metadata. Move to Module 7.
+✅ **Checkpoint:** `phase-2/dataset/` has 24 working cases + 6 hold-out, all with metadata. Move to Module 7.
 
 ---
 
@@ -1063,10 +1093,10 @@ So far you've planned. Now you build. By the end of this module you have a
 script that:
 
 ```bash
-$ python phase-1/run.py --arms baseline,control,treatment --models gpt-4o-mini,claude-3-haiku
+$ python phase-2/run.py --arms baseline,control,treatment --models gpt-4o-mini,claude-3-haiku
 Running 30 cases × 3 arms × 2 models = 180 evaluations...
 [████████████████████████] 180/180 — $0.42 spent
-Results → phase-1/results/run-001.csv
+Results → phase-2/results/run-001.csv
 Summary:
   baseline + gpt-4o-mini:    pass 18/30 (60%)  cost $0.08  latency 1.2s
   control  + gpt-4o-mini:    pass 22/30 (73%)  cost $0.09  latency 1.3s
@@ -1093,7 +1123,7 @@ Write it once. Reuse it for Phases 3-5.
 
 ### 🎥 DEMO — minimal runner end-to-end
 
-Create `phase-1/run.py`:
+Create `phase-2/run.py`:
 
 ```python
 """Minimal eval runner — paired three-arm, multi-model."""
@@ -1240,13 +1270,13 @@ if __name__ == "__main__":
 ```
 
 You'll also need:
-- `phase-1/dataset/schema.sql` — your CREATE TABLE statements
-- `phase-1/dataset/seed.sql` — schema + INSERTs (data realistic enough for aggregates to matter)
-- `phase-1/dataset/cases.yaml` — from Lab 6.2
-- `phase-1/arms.yaml` — from Lab 3.2 (now fill in `treatment` with your real intervention)
+- `phase-2/dataset/schema.sql` — your CREATE TABLE statements
+- `phase-2/dataset/seed.sql` — schema + INSERTs (data realistic enough for aggregates to matter)
+- `phase-2/dataset/cases.yaml` — from Lab 6.2
+- `phase-2/arms.yaml` — from Lab 3.2 (now fill in `treatment` with your real intervention)
 - `pip install openai anthropic pyyaml`
 
-Run: `python phase-1/run.py`
+Run: `python phase-2/run.py`
 
 ✅ **You should see:** a progress bar, a CSV of every run, total cost printed at the end.
 
@@ -1260,7 +1290,7 @@ Run: `python phase-1/run.py`
    - Eval bug? (case was ambiguous; expected_sql wrong)
 3. Fix scorer and eval bugs. **Do not fix model bugs** — those are the data you're collecting.
 
-Commit `phase-1/lab-7-1-first-run.md` with:
+Commit `phase-2/lab-7-1-first-run.md` with:
 - Total cost of the run
 - Pass-rates per (arm × model) matrix
 - A list of every failure with your classification (model / scorer / prompt / eval)
@@ -1268,7 +1298,7 @@ Commit `phase-1/lab-7-1-first-run.md` with:
 
 ### 🧪 LAB 7.2 — Add cost + latency summaries
 
-Extend `run.py` (or write `phase-1/summarize.py`) to print:
+Extend `run.py` (or write `phase-2/summarize.py`) to print:
 
 ```
 Arm        Model               Pass    $/run   $/correct   p50_lat   p95_lat
@@ -1350,7 +1380,7 @@ A non-exhaustive list to seed your pattern recognition:
 
 ### 🎥 DEMO — cluster a run
 
-Create `phase-1/cluster.py`:
+Create `phase-2/cluster.py`:
 
 ```python
 """Group failures by error pattern."""
@@ -1395,7 +1425,7 @@ exercise; the script just gives you a starting point.
 ### 🧪 LAB 8.1 — Cluster + patch + re-run
 
 1. Run `cluster.py` on your last run.
-2. Open `phase-1/lab-8-1-clusters.md` and rewrite the clusters by hand —
+2. Open `phase-2/lab-8-1-clusters.md` and rewrite the clusters by hand —
    the auto-clustering is just a starting point. Aim for **3-5 named
    clusters** with case counts.
 3. Pick the **highest-count cluster**. Write down: what's the smallest
@@ -1405,7 +1435,7 @@ exercise; the script just gives you a starting point.
 6. Document the delta: how much did pass-rate change? Did the patched
    cluster shrink? Did a new cluster appear?
 
-**Important:** every iteration is a separate `phase-1/results/run-NNN.csv`.
+**Important:** every iteration is a separate `phase-2/results/run-NNN.csv`.
 Never overwrite. You're building a history you'll need for the report.
 
 ### 🧪 LAB 8.2 — Compare failure sets across arms
@@ -1426,7 +1456,7 @@ If D is large, that's the cluster of "hard" cases neither helps with — a
 sign you need a different approach (better model? few-shot? fine-tune?
 re-scope?).
 
-Commit `phase-1/lab-8-2-regressions.md` with the 2x2 table and notes on what
+Commit `phase-2/lab-8-2-regressions.md` with the 2x2 table and notes on what
 the B and D buckets reveal.
 
 ### 🐛 Common mistakes in Module 8
@@ -1505,7 +1535,7 @@ conclusion. "Could shift the headline by ±X%" is the gold standard.
 ### 🧪 LAB 9.1 — Outline your capstone report
 
 Don't write the report yet — outline it. Create
-`phase-1/REPORT-OUTLINE.md` with the 8 sections as headers and 2-3
+`phase-2/REPORT-OUTLINE.md` with the 8 sections as headers and 2-3
 bullets under each saying what you'll put there. Pin numbers you'll use
 to actual artifacts (results/run-007.csv, lab-8-1-clusters.md, etc.).
 
@@ -1969,7 +1999,7 @@ with at least one programmatic scorer and at least one LLM-judge scorer
 ### Required artifacts
 
 ```
-phase-1/
+phase-2/
 ├── README.md                       # one-paragraph overview, links to everything
 ├── dataset/
 │   ├── cases.yaml                  # 24 working cases with metadata
@@ -2008,7 +2038,7 @@ phase-1/
 
 ### How to submit
 
-- Push the whole `phase-1/` directory to a public GitHub repo (or PR it into
+- Push the whole `phase-2/` directory to a public GitHub repo (or PR it into
   an existing one)
 - Write a LinkedIn post summarizing the headline finding with a chart and
   link to the repo
@@ -2070,7 +2100,7 @@ and the recommendation is actionable.
 - **MT-Bench / Arena** — https://lmsys.org/blog/2023-06-22-leaderboard/
 
 ### Code to read end-to-end
-- **Caveman `evals/`** (local at `~/IdeaProjects/other-projects/caveman-main/evals/`) — three-arm design, ~500 LOC, fully comprehensible
+- **`examples/three-arm-eval/`** (in this repo) — three-arm design with a length-matched control, ~200 LOC, no deps, runs in a second
 - **OpenAI Evals** — https://github.com/openai/evals (100+ real eval examples; pick 5 you find interesting)
 - **G-Eval paper** (LLM-as-judge with chain-of-thought) — https://arxiv.org/abs/2303.16634
 
@@ -2101,7 +2131,7 @@ and the recommendation is actionable.
 
 You're ready for Phase 3 when **every** box is checked:
 
-- [ ] My public GitHub repo has `phase-1/` containing dataset, runner, scorers, judge, stats, cluster, results, labs, REPORT
+- [ ] My public GitHub repo has `phase-2/` containing dataset, runner, scorers, judge, stats, cluster, results, labs, REPORT
 - [ ] My dataset has ≥24 working + ≥6 hold-out cases, all with metadata
 - [ ] I can explain the three-arm design and why it exists, **without notes**
 - [ ] My LLM-judge is calibrated against my human grades at **≥80% agreement**

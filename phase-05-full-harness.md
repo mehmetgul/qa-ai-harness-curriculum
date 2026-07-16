@@ -62,9 +62,8 @@ to build exactly this. By the end of Phase 5 you have one.
 
 - Your `agent-drivers` package (Phase 4)
 - Your Phase 3 CI infrastructure
-- The caveman repo (`~/IdeaProjects/other-projects/caveman-main/`),
-  especially its `evals/` and `benchmarks/` folders — these are your
-  best reference for what a vendor's own harness looks like
+- `reference-solutions/phase-05-full-harness/` — the finished harness, for reference
+  on layering once you've attempted the scaffold yourself
 - `~/.copilot/instructions/caveman.instructions.md` — the actual file you'll
   toggle on/off as the treatment
 
@@ -189,7 +188,7 @@ boundary. Show:
 - Where retries happen
 - Where reports come from
 
-Commit `phase-4/lab-1-1-architecture.png` + a 1-paragraph caption.
+Commit `phase-5/lab-1-1-architecture.png` + a 1-paragraph caption.
 
 This diagram is the centerpiece of your final REPORT.md. Take it seriously.
 
@@ -300,7 +299,7 @@ scorers reset to that tag, run the agent, then check the resulting state.
 
 ### 🧪 LAB 2.1 — Draft your task list
 
-Create `phase-4/tasks.yaml` with **at least 25 tasks** (you'll grow to 50
+Create `phase-5/tasks.yaml` with **at least 25 tasks** (you'll grow to 50
 during the phase). Distribute across the 5 categories.
 
 For each task: id, category, prompt, fixture-repo coordinates, scorer name.
@@ -529,7 +528,7 @@ If treatment doesn't look caveman-y, your env-var injection is silently
 failing — debug it before continuing (this is the single most common
 Phase 5 footgun).
 
-Commit `phase-4/lab-3-2-arm-verification.md` with screenshots/text
+Commit `phase-5/lab-3-2-arm-verification.md` with screenshots/text
 samples from all three.
 
 ### 🐛 Common mistakes in Module 3
@@ -683,7 +682,7 @@ Take the 10 captured traces from Phase 4's Module 7. Run
 Compare with what you saw qualitatively in Lab 3.2. Does the data match
 your intuition?
 
-Commit `phase-4/lab-4-1-trajectory-pilot.md` with a table.
+Commit `phase-5/lab-4-1-trajectory-pilot.md` with a table.
 
 ### 🧪 LAB 4.2 — Refusal detection: validate the regex
 
@@ -693,7 +692,7 @@ Hand-classify 30 assistant responses as refusal / not. Run them through
 Target: ≥90% recall, ≥80% precision. If lower, expand the patterns.
 
 This is a calibrated detector. Document the patterns + their stats in
-`phase-4/lab-4-2-refusal-detector.md`.
+`phase-5/lab-4-2-refusal-detector.md`.
 
 ### 🐛 Common mistakes in Module 4
 
@@ -920,7 +919,7 @@ numbers are vibes.
 5. Target: Spearman ≥0.7, exact-grade agreement ≥60%.
 6. If lower → iterate rubric. Add anchor examples. Try a stronger judge model.
 
-Commit `phase-4/lab-5-2-judge-calibration.md` with all data + final
+Commit `phase-5/lab-5-2-judge-calibration.md` with all data + final
 rubric + agreement stats.
 
 ### 🧪 LAB 5.3 — Pairwise sanity check
@@ -1085,7 +1084,7 @@ Verify:
 - Re-running picks up where it left off (or starts fresh — your choice
   but make it explicit)
 
-Commit `phase-4/lab-6-1-smoke.md` with logs.
+Commit `phase-5/lab-6-1-smoke.md` with logs.
 
 ### 🧪 LAB 6.2 — Retry semantics test
 
@@ -1352,7 +1351,7 @@ harness = "agent_harness.cli:cli"
 ### 🧪 LAB 8.1 — Smoke before full
 
 Run the 5-task × 3-arm × 1-model × 1-seed smoke. Verify all 5 checks
-above. Commit `phase-4/lab-8-1-presmoke.md` with verification logs.
+above. Commit `phase-5/lab-8-1-presmoke.md` with verification logs.
 
 ### 🧪 LAB 8.2 — Full run
 
@@ -1451,7 +1450,7 @@ Have a peer (cohort, Discord, anyone) act as adversarial reviewer. They
 get 30 minutes to find holes.
 
 Whatever they find — write up + fix or document. Commit the list as
-`phase-4/lab-9-1-premortem.md`.
+`phase-5/lab-9-1-premortem.md`.
 
 ### 🧪 LAB 9.2 — The "What this doesn't measure" list
 

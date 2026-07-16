@@ -1,0 +1,31 @@
+# Force LF on everything text. This is not a style preference — it is a bug fix.
+#
+# The portal's markdown parser (portal/scripts/build-curriculum.mjs) matches phase and
+# module headings with line-anchored regexes. Against CRLF input it matches NOTHING and
+# emits phases with zero modules, zero labs, and no capstone.
+#
+# This repo had core.autocrlf=true and no .gitattributes, which means every fresh clone
+# on Windows checked the markdown out as CRLF — so a Windows learner running
+# `npm install && npm run dev` got a portal with empty phases and no explanation. The
+# author's own working copy only worked because git had not yet rewritten those files.
+#
+# `* text=auto eol=lf` normalises to LF in the repo AND in the working tree, on every
+# platform, regardless of the user's core.autocrlf setting.
+#
+# build-curriculum.mjs now also fails the build if any phase parses to zero modules, so
+# this can never regress silently again. Two independent guards, because the failure is
+# invisible: the build "succeeds" and the content is simply gone.
+
+* text=auto eol=lf
+
+# Binary — never touch these.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.db binary
+*.sqlite binary
+*.woff binary
+*.woff2 binary

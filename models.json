@@ -1,0 +1,120 @@
+{
+  "$comment": [
+    "CANONICAL MODEL REGISTRY for the QA AI Harness Bootcamp.",
+    "",
+    "Why this file exists: model IDs go stale every few months. Before this registry,",
+    "~80 hardcoded IDs drifted across 9 phases until the model era ran BACKWARDS as a",
+    "learner progressed (Phase 0/1 current, Phase 2 stuck in late 2024). A curriculum",
+    "that teaches 'honest measurement' cannot ship a stale price table that silently",
+    "reports $0.00.",
+    "",
+    "This is NOT imported by the starter-code packages — those must stay standalone and",
+    "downloadable. It is the source of truth for scripts/check_models.py, which fails CI",
+    "when the markdown or code references an ID that is deprecated or unknown here.",
+    "",
+    "THE DISCIPLINE (this is itself a taught skill — see Phase 4 Module 13):",
+    "  1. Never trust a model ID or price from memory, including your own.",
+    "  2. Re-verify against the provider's live pricing/model page.",
+    "  3. Update verified_on. If it is more than ~90 days old, treat every price as suspect.",
+    "  4. Prices are USD per 1M tokens."
+  ],
+
+  "verified_on": "PENDING — see needs_verification below",
+  "verification_sources": {
+    "anthropic": "https://docs.anthropic.com/en/docs/about-claude/models",
+    "openai": "https://platform.openai.com/docs/models",
+    "google": "https://ai.google.dev/gemini-api/docs/models"
+  },
+
+  "needs_verification": [
+    "Anthropic IDs below are believed current as of early 2026 but MUST be confirmed",
+    "against the live docs before publishing — do not take them on faith from an author",
+    "or an AI assistant.",
+    "ALL PRICES are placeholders pending confirmation. The openai and google sections",
+    "carry the curriculum's last-known-good values and are explicitly UNVERIFIED for",
+    "2026-07 — resolve these before the next release."
+  ],
+
+  "tiers": {
+    "$comment": "Phases reference a TIER, not a raw ID. Swapping a model = editing one line.",
+    "frontier": "Hardest reasoning; judge-of-last-resort. Expensive — use sparingly.",
+    "workhorse": "Default SUT and default judge. Balanced cost/quality.",
+    "cheap": "High-volume scoring, smoke tests, CI gates.",
+    "judge": "MUST be a different family from the system under test (self-preference bias)."
+  },
+
+  "models": {
+    "anthropic": [
+      {
+        "id": "claude-opus-4-8",
+        "tier": "frontier",
+        "status": "current",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Frontier tier. Verify ID and price before use."
+      },
+      {
+        "id": "claude-sonnet-5",
+        "tier": "workhorse",
+        "status": "current",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Default workhorse. Verify ID and price before use."
+      },
+      {
+        "id": "claude-haiku-4-5",
+        "tier": "cheap",
+        "status": "current",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Already used correctly in Phase 0. Verify price before use."
+      }
+    ],
+    "openai": [
+      {
+        "id": "UNVERIFIED-OPENAI-WORKHORSE",
+        "tier": "workhorse",
+        "status": "needs_verification",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Phase 1 text asserts GPT-5.x shipped. Resolve the exact current ID from the live docs and replace this placeholder; do not guess."
+      },
+      {
+        "id": "UNVERIFIED-OPENAI-CHEAP",
+        "tier": "cheap",
+        "status": "needs_verification",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Replaces gpt-4o-mini (Jul-2024) as the high-volume default."
+      }
+    ],
+    "google": [
+      {
+        "id": "gemini-2.5-flash",
+        "tier": "cheap",
+        "status": "needs_verification",
+        "price_per_m_input": null,
+        "price_per_m_output": null,
+        "notes": "Used in Phase 0. Generous free tier is why the curriculum leans on it. Confirm still current."
+      }
+    ]
+  },
+
+  "deprecated": {
+    "$comment": "check_models.py FAILS the build on any of these. Each was a load-bearing default somewhere in the curriculum.",
+    "gpt-4o-mini": "Jul-2024. Was the workhorse in 5+ phases. Replace with openai/cheap tier.",
+    "gpt-4o": "May-2024. Was the judge in Phase 2 M4 — and same family as the gpt-4o-mini it judged, which contradicted the module's own self-preference-bias lesson.",
+    "gpt-4": "Superseded. Appears via tiktoken.encoding_for_model in Phase 7 M5.",
+    "claude-3-5-sonnet-20241022": "Oct-2024. Was the default judge in Phases 2/3/5/7.",
+    "claude-3-5-haiku-20241022": "Oct-2024. Was the cheap default in Phases 0/2/3.",
+    "claude-3-5-haiku-latest": "Floating alias — never pin an eval to 'latest'; it silently redefines your baseline mid-study.",
+    "claude-3-haiku": "Mar-2024. Also appears as a malformed ID in a Phase 2 M7 CLI example."
+  },
+
+  "allowed_exceptions": {
+    "$comment": "IDs that may appear despite being deprecated, because the text is ABOUT staleness/drift. Keep this list short and justified.",
+    "phase-06-production-infra.md": "Drift module may cite an old ID as a historical example.",
+    "models.json": "This registry names deprecated IDs by definition.",
+    "tasks/": "Planning docs quote the defects verbatim."
+  }
+}

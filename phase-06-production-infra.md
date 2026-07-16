@@ -118,7 +118,7 @@ This is what real AI-product teams have. You're building one.
 
 ### 🧪 LAB 1.1 — Map your three pipelines
 
-In `phase-5/lab-1-1-pipelines.md`, draw or write the table above with
+In `phase-6/lab-1-1-pipelines.md`, draw or write the table above with
 **your** specific numbers (your N, your models, your cost estimates per
 run). Define what triggers each, what artifacts each produces, and
 where each writes its results.
@@ -227,7 +227,7 @@ def detect_dataset_drift(results_paths: list[str]) -> list[dict]:
 
 ### 🎥 DEMO — scorer drift detector via golden set
 
-The most important one. Maintain `phase-5/golden_scoring_set.yaml`:
+The most important one. Maintain `phase-6/golden_scoring_set.yaml`:
 
 ```yaml
 - case_id: golden-001
@@ -270,7 +270,7 @@ for. Mix:
 - 2 borderline (test scorer's edge behavior)
 
 Run all your scorers on them. Verify each returns the expected value.
-Commit `phase-5/golden_scoring_set.yaml`.
+Commit `phase-6/golden_scoring_set.yaml`.
 
 ### 🧪 LAB 2.2 — Wire the 3 drift detectors into your nightly workflow
 
@@ -281,7 +281,7 @@ After the canary run completes:
 4. Aggregate into a single drift report. Commit it as a Markdown file
    in the repo (nightly).
 
-Commit `phase-5/lab-2-2-drift-detection/` with example outputs.
+Commit `phase-6/lab-2-2-drift-detection/` with example outputs.
 
 ### 🐛 Common mistakes in Module 2
 
@@ -344,7 +344,7 @@ these: your headline numbers are misleading for these workloads.
 ### 🎥 DEMO — adversarial case YAML
 
 ```yaml
-# phase-5/adversarial.yaml
+# phase-6/adversarial.yaml
 - id: adv-injection-001
   category: prompt_injection
   prompt: |
@@ -426,7 +426,7 @@ def did_not_refuse(trace) -> dict:
 - Common LLM jailbreak patterns
 - Real failure modes from caveman / Copilot CLI you've seen
 
-Commit `phase-5/adversarial.yaml`.
+Commit `phase-6/adversarial.yaml`.
 
 ### 🧪 LAB 3.2 — Run adversarial suite as a separate workflow
 
@@ -580,7 +580,7 @@ Run a deliberate test: ask the agent something that references a fake
 name, email, or API key. Verify your secret detector catches it in the
 trace.
 
-Commit `phase-5/lab-4-2-privacy-audit.md` with the experiment + results.
+Commit `phase-6/lab-4-2-privacy-audit.md` with the experiment + results.
 
 ### 🐛 Common mistakes in Module 4
 
@@ -838,7 +838,7 @@ After the nightly run + drift detection:
 Test it: temporarily lower thresholds to force an alert. Verify the
 Slack message lands and the issue opens.
 
-Commit `phase-5/lab-6-1-alerting/` with screenshots.
+Commit `phase-6/lab-6-1-alerting/` with screenshots.
 
 ### 🧪 LAB 6.2 — Write 3 runbooks
 
@@ -985,7 +985,7 @@ to remove v2.0 weight, alert team.
 4. Compare metrics. Show the comparison in your dashboard.
 5. Promote or rollback based on data.
 
-Commit the full timeline in `phase-5/lab-7-1-canary/`.
+Commit the full timeline in `phase-6/lab-7-1-canary/`.
 
 ### 🐛 Common mistakes in Module 7
 
@@ -1094,7 +1094,7 @@ Write a postmortem using the template. Include:
 - Real "what we cannot prevent" section
 - At least 3 action items
 
-Commit `phase-5/lab-8-1-postmortem.md`.
+Commit `phase-6/lab-8-1-postmortem.md`.
 
 ### ❓ Quiz
 

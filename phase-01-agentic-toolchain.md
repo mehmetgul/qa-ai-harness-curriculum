@@ -1561,6 +1561,7 @@ All [CLI options](https://code.claude.com/docs/en/cli-reference) work with `-p`.
 The **Anthropic Client SDK** (`anthropic`) gives you the raw API: you send messages and you implement the tool-execution loop yourself. The **Agent SDK** (`claude_agent_sdk`) gives you Claude *with the loop already built* — the same agent loop, built-in tools (Read/Write/Edit/Bash/Glob/Grep/WebSearch...), and context management that power Claude Code.
 
 ```python
+# Pseudocode — shapes only, not runnable as-is.
 # Client SDK — YOU write the while-loop
 response = client.messages.create(...)
 while response.stop_reason == "tool_use":

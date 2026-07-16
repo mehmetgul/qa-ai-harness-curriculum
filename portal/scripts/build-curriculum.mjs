@@ -434,6 +434,58 @@ function main() {
       `  P${p.num} ${p.emoji} ${p.short.padEnd(20)} ${String(p.moduleCount).padStart(2)} mods · ${String(labs).padStart(2)} labs · ${String(quiz).padStart(2)} quiz · capstone:${p.hasCapstone ? 'Y' : 'N'} · ${p.totalHours ?? '?'}h`,
     );
   }
+
+  validate(index);
+}
+
+/**
+ * Fail loudly when a phase parses to nothing.
+ *
+ * This exists because it already happened. A migration script rewrote six phase files
+ * from LF to CRLF; every heading regex stopped matching; the parser emitted six EMPTY
+ * phases (0 modules, 0 labs, no capstone) — and exited 0. The portal would have shipped
+ * six blank phases and told nobody.
+ *
+ * The parser recognises labs/quizzes/demos by emoji prefix, so a heading that loses its
+ * 🧪 marker vanishes silently too. Both failure modes are invisible without this check:
+ * the build "succeeds" and the content is just gone.
+ *
+ * A parser that can silently drop content must be the loudest thing in the build.
+ */
+function validate(index) {
+  const errors = [];
+
+  if (index.phases.length === 0) {
+    errors.push('No phases parsed at all — wrong cwd, or the phase-*.md glob is broken.');
+  }
+
+  for (const p of index.phases) {
+    const where = `P${p.num} (${p.short})`;
+    if (p.moduleCount === 0) {
+      errors.push(
+        `${where}: 0 modules. Headings did not match — check line endings (must be LF) ` +
+          `and that module headings still read "## Module N — Title (~Xh)".`,
+      );
+      continue; // one root cause; don't pile on derived errors
+    }
+    const labs = p.modules.reduce((a, m) => a + m.counts.lab, 0);
+    if (labs === 0) {
+      errors.push(`${where}: ${p.moduleCount} modules but 0 labs. A 🧪 LAB marker was probably lost.`);
+    }
+    if (p.totalHours == null) {
+      errors.push(`${where}: no hour total parsed. The time table header probably changed shape.`);
+    }
+  }
+
+  if (errors.length) {
+    console.error(`\nBUILD FAILED — the parser produced empty or partial content:\n`);
+    for (const e of errors) console.error(`  ✗ ${e}`);
+    console.error(
+      `\nThis is a silent-corruption guard. The content is missing from the portal, not ` +
+        `merely mis-rendered. Fix the source markdown rather than relaxing this check.\n`,
+    );
+    process.exit(1);
+  }
 }
 
 main();

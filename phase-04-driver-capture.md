@@ -69,8 +69,8 @@ agents, etc.
   treatment we'll measure
 - `~/.copilot/session-store.db` — Copilot CLI's session DB
 - Python 3.12 + your Phase 3 venv
-- The **caveman repo** at `~/IdeaProjects/other-projects/caveman-main/`
-  for reference on how a *vendor's own* harness wires up runs
+- `examples/three-arm-eval/` (in this repo) if you want to re-read how the arm
+  structure is wired before you drive it against a real agent
 
 ### 💰 API cost budget for this phase
 
@@ -160,7 +160,7 @@ Do the following manually (just to feel it):
 5. Compare with a teammate (or yourself the next day with a different
    task framing). Are the trajectories the same? Different?
 
-Commit `phase-3/lab-1-1-trajectory.md` with:
+Commit `phase-4/lab-1-1-trajectory.md` with:
 - The task you asked
 - A turn-by-turn log (1 line per turn)
 - The tool sequence as a string (e.g., `read → grep → read → write → bash`)
@@ -233,7 +233,7 @@ Tables you'll touch:
 ### 🎥 DEMO — read your last session as structured Trace
 
 ```python
-# phase-3/demos/read_session.py
+# phase-4/demos/read_session.py
 """Read a Copilot CLI session into a structured Trace."""
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -347,7 +347,7 @@ if __name__ == "__main__":
         print(f"  [{e.timestamp}] {e.type} {e.tool_name or e.role or ''}")
 ```
 
-Run it: `python phase-3/demos/read_session.py`
+Run it: `python phase-4/demos/read_session.py`
 
 ✅ **You should see:**
 - A session ID
@@ -366,7 +366,7 @@ Compute, for each session:
 - Token totals
 - Time-to-complete (last - first event)
 
-Save as `phase-3/lab-2-1-profile.md` with a table. **Look at the spread.**
+Save as `phase-4/lab-2-1-profile.md` with a table. **Look at the spread.**
 You'll see real agent flakiness: same kind of task taking 4 turns one day,
 17 the next.
 
@@ -377,9 +377,9 @@ This is what your harness will quantify in Phase 5.
 Wrap `read_session` into a tiny CLI:
 
 ```bash
-python phase-3/inspect_session.py --latest
-python phase-3/inspect_session.py --id <session_id>
-python phase-3/inspect_session.py --grep "ImportError"   # find sessions where a tool result contained this
+python phase-4/inspect_session.py --latest
+python phase-4/inspect_session.py --id <session_id>
+python phase-4/inspect_session.py --grep "ImportError"   # find sessions where a tool result contained this
 ```
 
 Three flags. Real engineers will use it. Add to your repo.
@@ -450,7 +450,7 @@ REPL or for Claude Code-style agents, you do.
 ### 🎥 DEMO — non-interactive one-shot driver
 
 ```python
-# phase-3/demos/oneshot.py
+# phase-4/demos/oneshot.py
 """Drive Copilot CLI in one-shot mode."""
 import subprocess
 import time
@@ -496,7 +496,7 @@ few seconds, and Copilot CLI's suggested shell command in stdout.
 ### 🎥 DEMO — interactive driver with PTY (advanced)
 
 ```python
-# phase-3/demos/pty_driver.py
+# phase-4/demos/pty_driver.py
 """Drive an interactive agent CLI via PTY."""
 import os
 import pty
@@ -579,7 +579,7 @@ times, read until idle.
 
 ### 🧪 LAB 3.1 — Wrap Copilot CLI one-shot in a clean function
 
-Create `phase-3/driver/copilot_oneshot.py` exporting:
+Create `phase-4/driver/copilot_oneshot.py` exporting:
 
 ```python
 def run_copilot_task(
@@ -596,7 +596,7 @@ Requirements:
 - Returns `timed_out=True` not an exception
 - Logs the actual command + cwd + duration to a file for debugging
 
-Add a pytest test in `phase-3/tests/test_copilot_oneshot.py` that runs
+Add a pytest test in `phase-4/tests/test_copilot_oneshot.py` that runs
 a trivial task ("echo hello") in a tempdir and asserts the run completed
 in <60s.
 
@@ -611,7 +611,7 @@ Test it: run a task you know will time out (e.g., "wait 30 minutes then
 output hello"). Verify the test returns in ~5-10s with `timed_out=True`,
 and that no Copilot CLI process lingers (use `ps aux | grep copilot`).
 
-Commit `phase-3/lab-3-2-timeout.md` with your verification logs.
+Commit `phase-4/lab-3-2-timeout.md` with your verification logs.
 
 ### 🐛 Common mistakes in Module 3
 
@@ -654,11 +654,12 @@ backends behind a single interface.
 ### 🧠 The 60-second answer — three SDK drivers, one interface
 
 ```python
+# Sketch — the shape of the protocol and who implements it. Bodies come later.
 class AgentDriver(Protocol):
     def run(self, task: str, cwd: str, timeout_s: float) -> Trace: ...
 
 # Implementations:
-class CopilotCLIDriver:   # uses gh copilot
+class CopilotCLIDriver:   # drives the Copilot CLI agent as a subprocess
 class AnthropicSDKDriver: # uses anthropic client + tool defs
 class OpenAIAgentsDriver: # uses openai-agents SDK
 class HTTPDriver:         # for custom in-house agents
@@ -675,7 +676,7 @@ model returns a stop reason. That loop **is** an agent. Driving it is
 straightforward:
 
 ```python
-# phase-3/demos/anthropic_agent.py
+# phase-4/demos/anthropic_agent.py
 import anthropic
 import json
 import subprocess
@@ -794,7 +795,7 @@ Pick 3 simple tasks. Run each through both `CopilotCLIDriver` and your
 - Tool sequence
 - Final outcome (did the task complete? was the file created?)
 
-Commit `phase-3/lab-4-2-cli-vs-sdk.md` with the comparison table. Where
+Commit `phase-4/lab-4-2-cli-vs-sdk.md` with the comparison table. Where
 they disagree, **document** why (different tools available? different
 system prompt? different model snapshot?).
 
@@ -885,7 +886,7 @@ Your `CopilotCLIDriver.run()` should, after the subprocess exits:
 4. Compute `final_state` (files touched = `session_files` for that session_id).
 
 ```python
-# phase-3/driver/copilot_cli_driver.py
+# phase-4/driver/copilot_cli_driver.py
 import time, os
 from pathlib import Path
 import sqlite3
@@ -1398,7 +1399,7 @@ CLI agents (Copilot CLI in REPL mode) need PTY-based driving from Module 3.
 
 ### 🧪 LAB 9.1 — Write 5 multi-turn cases
 
-Add `phase-3/dataset/multi_turn.yaml` with 5 conversation scripts.
+Add `phase-4/dataset/multi_turn.yaml` with 5 conversation scripts.
 Examples:
 - "Bug → fix → revert → restore" cycle
 - "Vague initial request → user clarifies → agent acts"
@@ -1408,7 +1409,7 @@ Examples:
 
 Run each through your driver. Grade per-step.
 
-Commit `phase-3/lab-9-1-multi-turn/` with the dataset + a results CSV.
+Commit `phase-4/lab-9-1-multi-turn/` with the dataset + a results CSV.
 
 ### 🐛 Common mistakes in Module 9
 
@@ -1905,7 +1906,7 @@ That tree came from standard spans — point the *same* `rebuild.py` at spans fr
 4. Write `compare.py` that loads both and asserts the **tool-call sequence** and **count** match (`execute_tool` spans vs SQLite tool rows).
 5. **The generalization proof:** point `rebuild.py` at spans from a *second* agent (a 10-line OpenAI- or LangChain-based agent, or OpenInference-instrumented) doing the same task. Show `rebuild.py` runs **unchanged** while the SQLite parser would need a rewrite. Write a 4-line `README` stating which parser you'd have to touch for each new agent (answer: SQLite = N parsers, OTel = 0).
 
-**Deliverable:** commit `agent.py`, `rebuild.py`, `compare.py`, both trajectory JSONs, and the README to your bootcamp repo under `phase4/otel/`.
+**Deliverable:** commit `agent.py`, `rebuild.py`, `compare.py`, both trajectory JSONs, and the README to your bootcamp repo under `phase-4/otel/`.
 
 ### 🐛 Common mistakes
 

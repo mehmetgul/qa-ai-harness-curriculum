@@ -110,7 +110,7 @@ recognize after Phase 7:
 
 ### 🧪 LAB 1.1 — Set your build goals
 
-Write a 1-page doc: `phase-6/build-goals.md`
+Write a 1-page doc: `phase-7/build-goals.md`
 
 For each of the 4 agents you'll build in this phase, state:
 - What you expect to learn
@@ -298,7 +298,7 @@ print("FINAL:", result["answer"])
 2. Run it on 5 tasks of varying difficulty.
 3. Observe and **annotate** the trace: where did thought help? Where did it hurt?
 
-Commit `phase-6/lab-2-1-react/` with the agent + traces + your annotation notes.
+Commit `phase-7/lab-2-1-react/` with the agent + traces + your annotation notes.
 
 ### 🧪 LAB 2.2 — Break your ReAct agent intentionally
 
@@ -495,7 +495,7 @@ Document:
 - Did token cost change?
 - Did latency change?
 
-Commit `phase-6/lab-3-1-native-tools/`.
+Commit `phase-7/lab-3-1-native-tools/`.
 
 ### 🧪 LAB 3.2 — Tool schema fuzzing
 
@@ -514,7 +514,7 @@ For each variation, run 10 cases that should trigger the tool. Measure:
 You're learning empirically: **schema design = prompt design**. Tool
 description is the single biggest knob.
 
-Commit `phase-6/lab-3-2-schema-fuzzing.md` with results table.
+Commit `phase-7/lab-3-2-schema-fuzzing.md` with results table.
 
 ### 🐛 Common mistakes in Module 3
 
@@ -632,7 +632,7 @@ For each, observe:
 - Did verify catch failures?
 - How many replans were needed?
 
-Commit `phase-6/lab-4-1-planner/`.
+Commit `phase-7/lab-4-1-planner/`.
 
 ### 🧪 LAB 4.2 — Detect stale plans
 
@@ -788,7 +788,7 @@ Measure for each:
 - Tokens used per turn (grows / shrinks how?)
 - Latency per turn
 
-Commit `phase-6/lab-5-1-memory/`.
+Commit `phase-7/lab-5-1-memory/`.
 
 ### 🧪 LAB 5.2 — Add a vector-recall layer
 
@@ -974,7 +974,7 @@ class JudgeAgent:
 # Calibration set: 50 cases you've hand-labeled
 import yaml
 
-cal_set = yaml.safe_load(open("phase-6/judge_calibration.yaml"))
+cal_set = yaml.safe_load(open("phase-7/judge_calibration.yaml"))
 # [{"task": "...", "answer": "...", "criteria": [...], "human_verdict": "pass"}, ...]
 
 judge = JudgeAgent("claude-3-5-sonnet-20241022", call_claude, n_samples=3)
@@ -1004,7 +1004,7 @@ Calibrate on 30 hand-labeled cases (you can reuse cases from Phase 2).
 
 Target ≥80% agreement with your human labels.
 
-Commit `phase-6/lab-6-1-judge/`.
+Commit `phase-7/lab-6-1-judge/`.
 
 ### 🧪 LAB 6.2 — Wire judge into your harness
 
@@ -1101,16 +1101,16 @@ def run_pipeline(task: str, criteria: list[str]):
 ### 🎥 DEMO — debate pattern
 
 ```python
-def debate(task: str, a_model: str, b_model: str, n_rounds=3, judge_model: str):
+def debate(task: str, a_model: str, b_model: str, judge_model: str, n_rounds: int = 3):
     history = []
     for i in range(n_rounds):
         # A argues their position
-        a_resp = call_llm(a_model, [{"role": "user", "content":
+        a_resp = call_claude(a_model, [{"role": "user", "content":
             f"Task: {task}\n\nDebate history:\n{format_history(history)}\n\n"
             "You are arguing FOR. Make your strongest case in <200 words."}])
         history.append({"side": "A", "text": a_resp})
         # B argues counter
-        b_resp = call_llm(b_model, [{"role": "user", "content":
+        b_resp = call_claude(b_model, [{"role": "user", "content":
             f"Task: {task}\n\nDebate history:\n{format_history(history)}\n\n"
             "You are arguing AGAINST. Rebut A. <200 words."}])
         history.append({"side": "B", "text": b_resp})
@@ -1118,7 +1118,7 @@ def debate(task: str, a_model: str, b_model: str, n_rounds=3, judge_model: str):
     judge_prompt = (f"Task: {task}\n\nDebate:\n{format_history(history)}\n\n"
                     "Which side won? Quote evidence. JSON: "
                     "{\"winner\": \"A\"|\"B\"|\"tie\", \"reasoning\": \"...\"}")
-    j = call_llm(judge_model, [{"role": "user", "content": judge_prompt}])
+    j = call_claude(judge_model, [{"role": "user", "content": judge_prompt}])
     return {"debate": history, "judgment": j}
 ```
 
@@ -1127,7 +1127,7 @@ def debate(task: str, a_model: str, b_model: str, n_rounds=3, judge_model: str):
 Use it on 5 ambiguous questions (e.g., "Is X better than Y for use case Z?").
 Observe: do agents converge, polarize, or capitulate?
 
-Commit `phase-6/lab-7-1-debate/`.
+Commit `phase-7/lab-7-1-debate/`.
 
 ### 🧪 LAB 7.2 — Add safety-moderator to your harness pipeline
 
@@ -1188,7 +1188,7 @@ Clone https://github.com/huggingface/smolagents. Read 3 files:
 - `src/smolagents/tools.py`
 - `src/smolagents/local_python_executor.py`
 
-In `phase-6/lab-8-1-smolagents-notes.md`, write:
+In `phase-7/lab-8-1-smolagents-notes.md`, write:
 - 5 things they do similarly to your Phase 7 agents
 - 5 things they do differently
 - 3 patterns you'd steal for your own agents
@@ -1473,7 +1473,7 @@ agent-harness/
 │   ├── scorers/
 │   │   └── judge_scorer.py      # NEW scorer using your judge
 │   ...
-├── phase-6/
+├── phase-7/
 │   ├── lab-*.md / lab-*/
 │   ├── judge_calibration.yaml
 │   ├── REPORT.md                # capstone narrative

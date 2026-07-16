@@ -58,7 +58,7 @@ The career equivalent: this is the difference between "I write tests" and
 
 ### 🧰 What to have open while learning
 
-- Your `phase-1/` repo from last phase (we'll extend it into `phase-2/`)
+- Your `phase-2/` repo from last phase (we'll extend it into `phase-3/`)
 - GitHub account (you need to use Actions for the capstone)
 - A second OpenAI / Anthropic key with low spend limits — you'll burn some
   of these as CI is set up
@@ -132,7 +132,7 @@ teaches you the patterns that handle them.
 
 ### 🧪 LAB 1.1 — Audit your Phase 2 suite for automation readiness
 
-Create `phase-2/lab-1-1-audit.md`. Answer:
+Create `phase-3/lab-1-1-audit.md`. Answer:
 
 - Is `python run.py` reproducible from a fresh clone? (Try it.) What's missing?
 - Are there hard-coded paths, secrets, or local files?
@@ -223,7 +223,7 @@ You'll write this for real in Module 3. Here it is end-to-end so you can
 see the shape:
 
 ```python
-# phase-2/demos/hello_inspect.py
+# phase-3/demos/hello_inspect.py
 from inspect_ai import Task, task, eval as run_eval
 from inspect_ai.dataset import Sample
 from inspect_ai.solver import generate, system_message
@@ -256,7 +256,7 @@ Just packaged.
 2. Skim **promptfoo Getting Started**: https://www.promptfoo.dev/docs/getting-started/
 3. Skim **DeepEval Quickstart**: https://docs.confident-ai.com/docs/getting-started
 
-Write `phase-2/lab-2-1-framework-choice.md`. In 1-2 paragraphs each, answer:
+Write `phase-3/lab-2-1-framework-choice.md`. In 1-2 paragraphs each, answer:
 
 - Why are we using **Inspect AI** as the daily driver (in your own words)?
 - When would you reach for **promptfoo** instead?
@@ -367,7 +367,7 @@ case.** This is the QA-engineer dream debugger — use it.
 
 ### 🎥 DEMO — write a minimal task from scratch
 
-Create `phase-2/demos/sql_basic.py`:
+Create `phase-3/demos/sql_basic.py`:
 
 ```python
 """Minimal Inspect AI task — your training wheels."""
@@ -437,7 +437,7 @@ def sql_basic():
 Run it:
 
 ```bash
-inspect eval phase-2/demos/sql_basic.py --model openai/gpt-4o-mini
+inspect eval phase-3/demos/sql_basic.py --model openai/gpt-4o-mini
 inspect view
 ```
 
@@ -459,7 +459,7 @@ Extend `sql_basic.py`:
    env vars.
 4. Open `inspect view` and verify you see three runs side by side.
 
-Commit `phase-2/lab-3-1-sql-basic/`.
+Commit `phase-3/lab-3-1-sql-basic/`.
 
 ### 🧪 LAB 3.2 — Read 3 real Inspect AI tasks
 
@@ -472,7 +472,7 @@ inspect eval inspect_evals --list  # see all available
 
 Pick 3 that match domains close to your work (humaneval, bbh,
 truthfulqa, etc.) and read their source. For each, in
-`phase-2/lab-3-2-readings.md`, answer:
+`phase-3/lab-3-2-readings.md`, answer:
 - What's the Solver chain?
 - What's the Scorer?
 - Anything surprising in how they wrote the dataset?
@@ -562,7 +562,7 @@ like real quick" without setting up a Python file.
 
 ```bash
 npm install -g promptfoo
-cd phase-2/demos
+cd phase-3/demos
 promptfoo init   # creates promptfooconfig.yaml
 ```
 
@@ -627,7 +627,7 @@ Don't ship a prompt change based on a 10-case promptfoo run; promote the
 winner to your Inspect AI suite and re-evaluate with N=24+ and
 significance testing.
 
-Commit `phase-2/lab-4-1-promptfoo-sweep/`.
+Commit `phase-3/lab-4-1-promptfoo-sweep/`.
 
 ### ❓ Quiz
 
@@ -655,18 +655,18 @@ your "runner" is ~50 lines and does more.
 
 | Phase 2 file | → | Phase 3 location |
 |---|---|---|
-| `dataset/cases.yaml` | → | `phase-2/sql_eval/dataset.py` (loads from YAML into `Sample`s) |
+| `dataset/cases.yaml` | → | `phase-3/sql_eval/dataset.py` (loads from YAML into `Sample`s) |
 | `dataset/seed.sql` | → | stays as-is, loaded by scorer |
-| `arms.yaml` (3 system prompts) | → | `phase-2/sql_eval/arms.py` (3 solver functions) |
-| `score.py` | → | `phase-2/sql_eval/scorer.py` (decorated with `@scorer`) |
-| `judge.py` | → | `phase-2/sql_eval/judge_scorer.py` |
+| `arms.yaml` (3 system prompts) | → | `phase-3/sql_eval/arms.py` (3 solver functions) |
+| `score.py` | → | `phase-3/sql_eval/scorer.py` (decorated with `@scorer`) |
+| `judge.py` | → | `phase-3/sql_eval/judge_scorer.py` |
 | `run.py` (orchestration) | → | deleted (Inspect AI handles this) |
-| `stats.py` (McNemar's) | → | `phase-2/sql_eval/post.py` (runs on logs) |
+| `stats.py` (McNemar's) | → | `phase-3/sql_eval/post.py` (runs on logs) |
 
 ### 🎥 DEMO — load your YAML cases as a Dataset
 
 ```python
-# phase-2/sql_eval/dataset.py
+# phase-3/sql_eval/dataset.py
 from pathlib import Path
 import yaml
 from inspect_ai.dataset import Sample, MemoryDataset
@@ -699,7 +699,7 @@ def load_cases(include_holdout: bool = False) -> MemoryDataset:
 ### 🎥 DEMO — port your scorer
 
 ```python
-# phase-2/sql_eval/scorer.py
+# phase-3/sql_eval/scorer.py
 import re
 import sqlite3
 from pathlib import Path
@@ -746,7 +746,7 @@ def sql_resultset_match():
 ### 🎥 DEMO — three-arm task
 
 ```python
-# phase-2/sql_eval/task.py
+# phase-3/sql_eval/task.py
 import os
 from inspect_ai import Task, task
 from inspect_ai.solver import generate, system_message
@@ -788,7 +788,7 @@ def sql_holdout_treatment():  # only run on final acceptance
 Run all three:
 
 ```bash
-inspect eval phase-2/sql_eval/task.py@sql_baseline,sql_control,sql_treatment \
+inspect eval phase-3/sql_eval/task.py@sql_baseline,sql_control,sql_treatment \
   --model openai/gpt-4o-mini \
   --model anthropic/claude-3-5-haiku-20241022 \
   --limit 10
@@ -800,7 +800,7 @@ shows them side by side.
 ### 🎥 DEMO — port McNemar's to a post-processor
 
 ```python
-# phase-2/sql_eval/post.py
+# phase-3/sql_eval/post.py
 """Read .eval logs, run McNemar's on paired arms."""
 import sys
 from pathlib import Path
@@ -849,7 +849,7 @@ Use: `python -m phase-2.sql_eval.post logs/<a>.eval logs/<b>.eval`
 4. Run your `post.py` to print McNemar's p-value comparing control vs
    treatment, paired.
 
-Commit everything to `phase-2/sql_eval/`.
+Commit everything to `phase-3/sql_eval/`.
 
 ### 🧪 LAB 5.2 — Compare results to Phase 2
 
@@ -858,7 +858,7 @@ Open Phase 2's REPORT.md and your latest Inspect run side by side:
 - If wildly different — your port has a bug. Hunt it.
 - Common cause: SQL extraction regex behaves differently between scorers.
 
-Commit `phase-2/lab-5-2-port-diff.md` documenting the comparison.
+Commit `phase-3/lab-5-2-port-diff.md` documenting the comparison.
 
 ### 🐛 Common mistakes in Module 5
 
@@ -931,8 +931,8 @@ name: AI Evals
 on:
   pull_request:
     paths:
-      - "phase-2/**"
-      - "phase-1/dataset/**"
+      - "phase-3/**"
+      - "phase-2/dataset/**"
       - ".github/workflows/evals.yml"
   workflow_dispatch:  # allows manual run from GH UI
 
@@ -958,11 +958,11 @@ jobs:
 
       - name: Install
         run: |
-          pip install -r phase-2/requirements.txt
+          pip install -r phase-3/requirements.txt
 
       - name: Smoke eval (5 cases × 1 model × control + treatment)
         run: |
-          inspect eval phase-2/sql_eval/task.py@sql_control,sql_treatment \
+          inspect eval phase-3/sql_eval/task.py@sql_control,sql_treatment \
             --model openai/gpt-4o-mini \
             --limit 5 \
             --log-dir logs/ci
@@ -970,7 +970,7 @@ jobs:
       - name: Compute delta
         id: delta
         run: |
-          python phase-2/sql_eval/ci_summary.py logs/ci > pr_comment.md
+          python phase-3/sql_eval/ci_summary.py logs/ci > pr_comment.md
           cat pr_comment.md
           echo "comment_path=pr_comment.md" >> $GITHUB_OUTPUT
 
@@ -988,7 +988,7 @@ jobs:
           path: logs/ci/
 ```
 
-Create `phase-2/requirements.txt`:
+Create `phase-3/requirements.txt`:
 
 ```
 inspect-ai
@@ -998,7 +998,7 @@ statsmodels
 pyyaml
 ```
 
-Create `phase-2/sql_eval/ci_summary.py`:
+Create `phase-3/sql_eval/ci_summary.py`:
 
 ```python
 """Generate a markdown summary for PR comment."""
@@ -1037,7 +1037,7 @@ if __name__ == "__main__":
 
 This iteration is normal. CI is "1000 small bugs" by nature.
 
-Commit your final workflow + screenshot to `phase-2/lab-6-1-ci/`.
+Commit your final workflow + screenshot to `phase-3/lab-6-1-ci/`.
 
 ### 🧪 LAB 6.2 — Cache + concurrency limits
 
@@ -1132,7 +1132,7 @@ Mitigations:
 ### 🎥 DEMO — a gate script
 
 ```python
-# phase-2/sql_eval/gate.py
+# phase-3/sql_eval/gate.py
 """Decide pass/fail based on configurable thresholds."""
 import sys
 import json
@@ -1198,11 +1198,11 @@ if __name__ == "__main__":
 How to seed the baseline:
 
 ```bash
-inspect eval phase-2/sql_eval/task.py --model openai/gpt-4o-mini --log-dir logs/baseline
+inspect eval phase-3/sql_eval/task.py --model openai/gpt-4o-mini --log-dir logs/baseline
 python -c "
 from phase-2.sql_eval.gate import pass_rates
 import json
-json.dump(pass_rates('logs/baseline'), open('phase-2/sql_eval/baseline_snapshot.json','w'), indent=2)
+json.dump(pass_rates('logs/baseline'), open('phase-3/sql_eval/baseline_snapshot.json','w'), indent=2)
 "
 ```
 
@@ -1227,7 +1227,7 @@ If `gate.py` exits 1, the workflow fails — blocking merge.
 5. Revert; verify CI passes again.
 
 Commit screenshots of the blocked + unblocked states to
-`phase-2/lab-7-1-gate-demo/`.
+`phase-3/lab-7-1-gate-demo/`.
 
 ### 🧪 LAB 7.2 — Measure your CI's flakiness floor
 
@@ -1237,7 +1237,7 @@ pass-rates each time.
 - What's the spread (max - min)?
 - That's your floor for `WARN_DELTA`. Don't set warn-tolerance below it.
 
-Commit `phase-2/lab-7-2-flakiness.md` with the numbers and your chosen
+Commit `phase-3/lab-7-2-flakiness.md` with the numbers and your chosen
 thresholds.
 
 ### 🐛 Common mistakes in Module 7
@@ -1307,7 +1307,7 @@ This catches **silent behavior drift** that pass/fail metrics miss
 ### 🎥 DEMO — snapshot scorer
 
 ```python
-# phase-2/sql_eval/snapshot_scorer.py
+# phase-3/sql_eval/snapshot_scorer.py
 import json
 from pathlib import Path
 from inspect_ai.scorer import Score, scorer, accuracy
@@ -1367,7 +1367,7 @@ Three approaches, in order of complexity:
 
 2. **Git tags** for the dataset folder:
    ```bash
-   git tag dataset-v1.2 phase-1/dataset/
+   git tag dataset-v1.2 phase-2/dataset/
    ```
    Reference by tag in workflow.
 
@@ -1377,9 +1377,9 @@ Three approaches, in order of complexity:
 ### 🧪 LAB 8.1 — Pin everything
 
 Update:
-- `phase-2/requirements.txt`: pin `inspect-ai`, `openai`, `anthropic` to specific versions
-- `phase-2/sql_eval/task.py`: use full model snapshot IDs
-- `phase-2/sql_eval/dataset.py`: compute + log `dataset_hash`
+- `phase-3/requirements.txt`: pin `inspect-ai`, `openai`, `anthropic` to specific versions
+- `phase-3/sql_eval/task.py`: use full model snapshot IDs
+- `phase-3/sql_eval/dataset.py`: compute + log `dataset_hash`
 - Add `dataset_hash`, `inspect_ai version`, model snapshot to your PR comment
 
 Commit. Open a PR. Verify the comment shows all four pins.
@@ -1394,7 +1394,7 @@ Commit. Open a PR. Verify the comment shows all four pins.
 6. Make a change that intentionally alters output style (e.g., add "Output
    as numbered list" to system prompt). PR should fail snapshot check.
 
-Commit `phase-2/lab-8-2-snapshots/`.
+Commit `phase-3/lab-8-2-snapshots/`.
 
 ### 🐛 Common mistakes in Module 8
 
@@ -1448,7 +1448,7 @@ Pair with **observability**:
 Add a budget step in your CI:
 
 ```python
-# phase-2/sql_eval/cost_gate.py
+# phase-3/sql_eval/cost_gate.py
 import sys
 from pathlib import Path
 from inspect_ai.log import read_eval_log
@@ -1482,7 +1482,7 @@ Add to workflow:
 ### 🧠 Deep dive — historical results in SQLite
 
 ```python
-# phase-2/sql_eval/persist.py
+# phase-3/sql_eval/persist.py
 import sqlite3
 from pathlib import Path
 from inspect_ai.log import read_eval_log
@@ -1532,7 +1532,7 @@ Wire into nightly workflow:
         run: |
           git config user.name "ai-evals-bot"
           git config user.email "bot@example.com"
-          git add phase-2/results.db
+          git add phase-3/results.db
           git commit -m "ci: nightly eval results" || echo "no changes"
           git push
 ```
@@ -1540,7 +1540,7 @@ Wire into nightly workflow:
 ### 🎥 DEMO — render a "pass-rate over time" chart
 
 ```python
-# phase-2/sql_eval/chart.py
+# phase-3/sql_eval/chart.py
 import sqlite3
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -1557,8 +1557,8 @@ for (task, model), g in df.groupby(["task","model"]):
 ax.set_ylim(0,1); ax.set_ylabel("Pass rate"); ax.legend(loc="lower right")
 ax.grid(alpha=0.3); ax.set_title("Eval pass-rate over time")
 plt.tight_layout()
-plt.savefig("phase-2/sql_eval/pass_rate.png", dpi=120)
-print("Saved phase-2/sql_eval/pass_rate.png")
+plt.savefig("phase-3/sql_eval/pass_rate.png", dpi=120)
+print("Saved phase-3/sql_eval/pass_rate.png")
 ```
 
 Run after a few nightly runs accumulate. Embed the PNG in your README.
@@ -1571,7 +1571,7 @@ Run after a few nightly runs accumulate. Embed the PNG in your README.
 3. Add `cost_gate.py` to your CI workflow.
 4. Test it: deliberately set `BUDGET_USD = 0.01` and verify the gate fails.
 
-Commit `phase-2/lab-9-1-cost-caps.md` with screenshots.
+Commit `phase-3/lab-9-1-cost-caps.md` with screenshots.
 
 ### 🧪 LAB 9.2 — Nightly results in SQLite + chart
 
@@ -1585,7 +1585,7 @@ Commit `phase-2/lab-9-1-cost-caps.md` with screenshots.
 3. Verify `results.db` accumulates rows.
 4. Generate `pass_rate.png`. Commit it.
 
-Commit `phase-2/lab-9-2-history/`.
+Commit `phase-3/lab-9-2-history/`.
 
 ### 🐛 Common mistakes in Module 9
 
@@ -1801,7 +1801,7 @@ Goal: prove the triad localizes failures to the right stage by injecting one ret
 3. **Break #2 — generation (over-answering).** Restore correct retrieval. Now swap `generate()`'s prompt for an over-eager one: *"Answer the question AND add three related tips the customer might find useful."* Re-score.
    - **Expected signature:** context metrics stay high, faithfulness drops (the "tips" aren't in context) and/or **answer relevance drops** (padding dilutes the actual answer).
 4. **Write the localization table** — one row per scenario, columns `[context_prec, context_recall, faithfulness, answer_rel] → diagnosis`. One sentence each: which stage, why, what you'd hand the dev.
-5. **Commit** `rag_demo.py`, `lab10_localization.py`, and `lab10_results.md` (the table) to your bootcamp repo under `phase3/module10/`.
+5. **Commit** `rag_demo.py`, `lab10_localization.py`, and `lab10_results.md` (the table) to your bootcamp repo under `phase-3/module10/`.
 
 Deliverable: the results table must show **two distinct metric signatures** that point to two different stages from the same "wrong answer" symptom.
 
@@ -1834,7 +1834,7 @@ Deliverable: the results table must show **two distinct metric signatures** that
 
 ### ✅ Checkpoint
 
-**Module 10 complete when:** `phase3/module10/lab10_results.md` is committed and shows **two distinct triad signatures** from the same "wrong answer" symptom — one row where the context metrics drop (localized to retrieval) and one row where context stays high but faithfulness and/or answer relevance drop (localized to generation) — each with a one-sentence diagnosis naming the responsible stage.
+**Module 10 complete when:** `phase-3/module10/lab10_results.md` is committed and shows **two distinct triad signatures** from the same "wrong answer" symptom — one row where the context metrics drop (localized to retrieval) and one row where context stays high but faithfulness and/or answer relevance drop (localized to generation) — each with a one-sentence diagnosis naming the responsible stage.
 
 ---
 
@@ -2098,7 +2098,7 @@ your-repo/
 │   ├── evals-pr.yml         # smoke on PR
 │   ├── evals-main.yml       # full on push to main
 │   └── evals-nightly.yml    # full on cron + alerting
-├── phase-2/
+├── phase-3/
 │   ├── requirements.txt     # ALL pinned
 │   ├── sql_eval/
 │   │   ├── dataset.py
@@ -2141,7 +2141,7 @@ now you're being evaluated as a senior engineer, not a student.
 
 ### How to submit
 
-- Public GitHub repo (could be the same one as Phase 2, in `phase-2/`)
+- Public GitHub repo (could be the same one as Phase 2, in `phase-3/`)
 - README links: the workflow run history, the latest PR with the comment,
   the chart
 - LinkedIn post: "I built a regression-gated AI eval suite in CI" with one
@@ -2240,7 +2240,7 @@ That comment is your interview demo. Make it look professional.
 
 You're ready for Phase 4 when **every** box is checked:
 
-- [ ] My public repo's `phase-2/sql_eval/` mirrors Phase 2 in Inspect AI, with smoke runs green
+- [ ] My public repo's `phase-3/sql_eval/` mirrors Phase 2 in Inspect AI, with smoke runs green
 - [ ] My CI runs on every PR, posts a sticky comment, and blocks merges on hard fail
 - [ ] My nightly cron job has ≥7 rows in `results.db`
 - [ ] `pass_rate.png` is embedded in my README and auto-updated by CI
