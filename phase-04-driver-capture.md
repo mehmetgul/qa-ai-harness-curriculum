@@ -811,7 +811,7 @@ def run_anthropic_agent(task: str, cwd: Path, max_turns: int = 20) -> list[dict]
     messages = [{"role": "user", "content": task}]
     for turn in range(max_turns):
         resp = client.messages.create(
-            model="claude-3-5-sonnet-20241022",
+            model="claude-sonnet-5",
             max_tokens=4096,
             tools=TOOLS,
             messages=messages,

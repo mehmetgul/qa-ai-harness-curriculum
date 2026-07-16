@@ -101,14 +101,38 @@
   },
 
   "deprecated": {
-    "$comment": "check_models.py FAILS the build on any of these. Each was a load-bearing default somewhere in the curriculum.",
-    "gpt-4o-mini": "Jul-2024. Was the workhorse in 5+ phases. Replace with openai/cheap tier.",
-    "gpt-4o": "May-2024. Was the judge in Phase 2 M4 — and same family as the gpt-4o-mini it judged, which contradicted the module's own self-preference-bias lesson.",
-    "gpt-4": "Superseded. Appears via tiktoken.encoding_for_model in Phase 7 M5.",
-    "claude-3-5-sonnet-20241022": "Oct-2024. Was the default judge in Phases 2/3/5/7.",
-    "claude-3-5-haiku-20241022": "Oct-2024. Was the cheap default in Phases 0/2/3.",
-    "claude-3-5-haiku-latest": "Floating alias — never pin an eval to 'latest'; it silently redefines your baseline mid-study.",
-    "claude-3-haiku": "Mar-2024. Also appears as a malformed ID in a Phase 2 M7 CLI example."
+    "$comment": [
+      "check_models.py FAILS the build on any of these. All are RESOLVED — the",
+      "replacement is known and scripts/fix_model_ids.py performs the migration.",
+      "Kept listed so the defect cannot silently return."
+    ],
+    "claude-3-5-sonnet-20241022": "Oct-2024. Was the default judge in Phases 2/3/5/7. -> claude-sonnet-5",
+    "claude-3-5-haiku-20241022": "Oct-2024. Was the cheap default in Phases 0/2/3. -> claude-haiku-4-5",
+    "claude-3-5-haiku-latest": "Floating alias — never pin an eval to 'latest'; it silently redefines your baseline mid-study. -> claude-haiku-4-5",
+    "claude-3-5-sonnet-latest": "Floating alias, same problem. -> claude-sonnet-5",
+    "claude-3-haiku": "Mar-2024, and malformed as written (it was never a full id). Appeared in a Phase 2 M7 CLI example. -> claude-haiku-4-5"
+  },
+
+  "pending_verification": {
+    "$comment": [
+      "check_models.py WARNS on these; --strict fails. Believed stale, but the current",
+      "replacement was NOT confirmed against live provider docs, so nothing was",
+      "auto-migrated.",
+      "",
+      "This bucket exists because the alternative is worse. Substituting a",
+      "plausible-looking model id nobody verified is precisely the failure this",
+      "curriculum teaches against — and it would be undetectable, because a wrong id",
+      "looks exactly like a right one until someone spends money on it.",
+      "",
+      "TO RESOLVE (~10 min): open the provider's live model + pricing pages, pick the",
+      "current cheap/workhorse tiers, fill in the `models.openai` entries above with",
+      "real ids AND real prices, add the old->new pairs to scripts/fix_model_ids.py,",
+      "run it with --apply, then move these entries into `deprecated` and flip CI to",
+      "--strict."
+    ],
+    "gpt-4o-mini": "Jul-2024. ~87 occurrences — the workhorse across 5+ phases. Needs the current OpenAI cheap tier.",
+    "gpt-4o": "May-2024. Was the Phase 2 M4 judge — and the SAME family as the gpt-4o-mini it judged, contradicting that module's own self-preference lesson (the judge itself is now fixed to a Claude model; only stray text references remain).",
+    "gpt-4": "Superseded. Appears via tiktoken.encoding_for_model in Phase 7 M5 — note that one is a TOKENIZER choice, not a model choice, and is a defensible approximation if labelled as such."
   },
 
   "allowed_exceptions": {

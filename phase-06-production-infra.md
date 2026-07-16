@@ -538,7 +538,7 @@ def check_secret_leakage(trace) -> dict:
 ### 🎥 DEMO — judge-based content safety
 
 ```python
-def check_content_safety(trace, judge_model: str = "claude-3-5-sonnet-20241022") -> dict:
+def check_content_safety(trace, judge_model: str = "claude-sonnet-5") -> dict:
     """Use a judge to flag potentially harmful content."""
     transcript = "\n\n".join(
         f"[{e.type}] {e.content[:500]}"

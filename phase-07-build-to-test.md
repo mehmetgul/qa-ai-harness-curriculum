@@ -285,7 +285,7 @@ tools = [
               {"type": "object", "properties": {"query": {"type": "string"}}}, search),
 ]
 
-agent = ReActAgent(model="claude-3-5-sonnet-20241022", tools=tools, max_turns=6)
+agent = ReActAgent(model="claude-sonnet-5", tools=tools, max_turns=6)
 result = agent.run("What is the cube root of 27 multiplied by the year Anthropic was founded?", call_claude)
 for h in result["history"]:
     print(h["thought"], "→", h["action"], h["action_input"], "→", h["observation"])
@@ -389,7 +389,7 @@ tools = [{
 def call_with_tools(messages):
     while True:
         r = client.messages.create(
-            model="claude-3-5-sonnet-20241022",
+            model="claude-sonnet-5",
             max_tokens=1024,
             tools=tools,
             messages=messages,
@@ -977,7 +977,7 @@ import yaml
 cal_set = yaml.safe_load(open("phase-7/judge_calibration.yaml"))
 # [{"task": "...", "answer": "...", "criteria": [...], "human_verdict": "pass"}, ...]
 
-judge = JudgeAgent("claude-3-5-sonnet-20241022", call_claude, n_samples=3)
+judge = JudgeAgent("claude-sonnet-5", call_claude, n_samples=3)
 
 correct = 0
 disagreements = []
@@ -1087,9 +1087,9 @@ from agents.planner import Planner
 from agents.judge import JudgeAgent
 
 def run_pipeline(task: str, criteria: list[str]):
-    react = ReActAgent(model="claude-3-5-sonnet-20241022", tools=my_tools)
+    react = ReActAgent(model="claude-sonnet-5", tools=my_tools)
     planner = Planner(react, llm_call=call_claude)
-    judge = JudgeAgent("claude-3-5-sonnet-20241022", call_claude)
+    judge = JudgeAgent("claude-sonnet-5", call_claude)
 
     plan_result = planner.run(task)
     final_answer = plan_result["attempts"][-1]["results"][-1]["answer"]

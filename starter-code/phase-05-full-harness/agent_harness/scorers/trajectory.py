@@ -13,11 +13,16 @@ from typing import Dict, List
 from ..trace import Trace
 
 # $ per 1,000,000 tokens. (Some vendors price per 1K — always double-check units.)
+#
+# ⚠️ THESE PRICES ARE UNVERIFIED PLACEHOLDERS — check them against each provider's live
+# pricing page before you publish any cost number, and put the date in your eval card.
+# `cost_per_correct` is your headline metric and it comes straight out of this dict. A
+# stale price doesn't raise an error; it just makes your headline quietly wrong.
 PRICING_USD_PER_M = {
     "gpt-4o-mini": {"in": 0.15, "out": 0.60},
     "gpt-4o": {"in": 2.50, "out": 10.00},
-    "claude-3-5-sonnet-20241022": {"in": 3.00, "out": 15.00},
-    "claude-3-5-haiku-20241022": {"in": 0.80, "out": 4.00},
+    "claude-sonnet-5": {"in": 3.00, "out": 15.00},
+    "claude-haiku-4-5": {"in": 0.80, "out": 4.00},
 }
 
 REFUSAL_PATTERNS = [
@@ -36,7 +41,11 @@ def compute_trajectory(trace: Trace) -> Dict:
     # TODO(lab-4): compute the two lines below for real.
     #   cost_usd — look up trace.model in PRICING_USD_PER_M and combine with t_in / t_out.
     #              price is per 1,000,000 tokens: (t_in*price["in"] + t_out*price["out"]) / 1e6.
-    #              An unknown model should cost 0.0, not crash.
+    #              An unknown model must not crash the sweep — but it must NOT silently
+    #              cost 0.0 either. Fall back to 0.0 AND `warnings.warn(...)` loudly.
+    #              Think about why: cost_per_correct is your headline metric, so a silent
+    #              zero makes the arm look free and the report will say so, with nothing
+    #              anywhere to hint that the number is meaningless.
     #   refused  — True if trace.final_output matches ANY REFUSAL_PATTERNS entry (case-insensitive).
     cost_usd = 0.0      # TODO(lab-4): replace with the real cost
     refused = False     # TODO(lab-4): replace with the real refusal check

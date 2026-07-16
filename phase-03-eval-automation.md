@@ -528,7 +528,7 @@ prompts:
 
 providers:
   - openai:gpt-4o-mini
-  - anthropic:claude-3-5-haiku-20241022
+  - anthropic:claude-haiku-4-5
 
 tests:
   - vars: { question: "Find users who signed up last week" }
@@ -583,7 +583,7 @@ prompts:
 
 providers:
   - id: openai:gpt-4o-mini
-  - id: anthropic:claude-3-5-haiku-20241022
+  - id: anthropic:claude-haiku-4-5
 
 tests:
   - vars:
@@ -790,7 +790,7 @@ Run all three:
 ```bash
 inspect eval phase-3/sql_eval/task.py@sql_baseline,sql_control,sql_treatment \
   --model openai/gpt-4o-mini \
-  --model anthropic/claude-3-5-haiku-20241022 \
+  --model anthropic/claude-haiku-4-5 \
   --limit 10
 ```
 

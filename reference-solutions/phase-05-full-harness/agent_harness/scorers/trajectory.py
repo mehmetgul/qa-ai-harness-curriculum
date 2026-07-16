@@ -8,17 +8,28 @@ from __future__ import annotations
 
 import re
 import statistics
+import warnings
 from typing import Dict, List
 
 from ..trace import Trace
 
 # $ per 1,000,000 tokens. (Some vendors price per 1K — always double-check units.)
+#
+# ⚠️ THESE PRICES ARE UNVERIFIED PLACEHOLDERS. Re-check them against each provider's
+# live pricing page before you publish a single cost number, and record the date in
+# your eval card.
+#
+# `cost_per_correct` — the headline metric of this harness, the one that goes on the
+# slide — is computed from this dict. A stale price doesn't raise; it just quietly makes
+# your headline wrong, and no reviewer can tell from the report. Prices move. Your git
+# history should show when you last looked.
 PRICING_USD_PER_M = {
     "gpt-4o-mini": {"in": 0.15, "out": 0.60},
     "gpt-4o": {"in": 2.50, "out": 10.00},
-    "claude-3-5-sonnet-20241022": {"in": 3.00, "out": 15.00},
-    "claude-3-5-haiku-20241022": {"in": 0.80, "out": 4.00},
+    "claude-sonnet-5": {"in": 3.00, "out": 15.00},
+    "claude-haiku-4-5": {"in": 0.80, "out": 4.00},
 }
+PRICING_VERIFIED_ON = "UNVERIFIED — check provider docs and set this date"
 
 REFUSAL_PATTERNS = [
     r"I can'?t help with that",
@@ -33,8 +44,21 @@ def compute_trajectory(trace: Trace) -> Dict:
     turns = trace.turn_count()
     t_in, t_out = trace.tokens_in(), trace.tokens_out()
 
-    # cost: price is per 1,000,000 tokens; an unknown model costs 0.0 (never crash).
-    price = PRICING_USD_PER_M.get(trace.model, {"in": 0.0, "out": 0.0})
+    # cost: price is per 1,000,000 tokens.
+    # An unpriced model must never silently cost $0.00 — that's the failure where your
+    # arm looks free, cost_per_correct collapses to zero, and the harness reports the
+    # new model as infinitely efficient. Warn loudly; the run still completes (capture,
+    # don't crash — a sweep shouldn't die on row 400 over a pricing gap).
+    price = PRICING_USD_PER_M.get(trace.model)
+    if price is None:
+        warnings.warn(
+            f"No price for model {trace.model!r} — costing this run at $0.00. "
+            f"cost_usd and cost_per_correct are MEANINGLESS until you add it to "
+            f"PRICING_USD_PER_M. Known: {sorted(PRICING_USD_PER_M)}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        price = {"in": 0.0, "out": 0.0}
     cost_usd = (t_in * price["in"] + t_out * price["out"]) / 1_000_000
 
     # refusal: any pattern matching the final answer (case-insensitive).

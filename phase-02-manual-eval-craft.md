@@ -1211,7 +1211,7 @@ def extract_sql(text: str) -> str:
 # --- Pricing (USD per 1M tokens, approx mid-2026) ---
 PRICES = {
     "gpt-4o-mini":         {"in": 0.15, "out": 0.60},
-    "claude-3-5-haiku-20241022": {"in": 0.80, "out": 4.00},
+    "claude-haiku-4-5": {"in": 0.80, "out": 4.00},
 }
 
 def call_openai(model: str, system: str, user: str):
@@ -2137,7 +2137,7 @@ phase-2/
 > # Does a domain-specific system prompt actually improve Text-to-SQL pass-rate?
 >
 > **TL;DR.** Across N=24 Text-to-SQL cases on `gpt-4o-mini` and
-> `claude-3-5-haiku`, a domain-specific system prompt ("treatment") improved
+> `claude-haiku-4-5`, a domain-specific system prompt ("treatment") improved
 > pass-rate by **+12pp** (paired McNemar p=0.008) over a generic instruction
 > ("control"), but only **+3pp** over the strongest single-model baseline.
 > The gain comes almost entirely from one failure cluster (missing JOINs);

@@ -95,9 +95,25 @@ def test_cost_is_computed_from_pricing():
     assert traj["cost_usd"] > 0
 
 
-def test_unknown_model_costs_zero_not_crash():
+def test_unknown_model_costs_zero_but_says_so_loudly():
+    """Capture, don't crash — but never let a $0.00 pass unremarked.
+
+    $0.00 is the most dangerous default in this harness. cost_per_correct is the
+    headline metric; if an unpriced model silently costs nothing, the arm using it looks
+    infinitely efficient and the report says so, with no error and no way for a reviewer
+    to notice. The run must survive (a sweep shouldn't die on row 400 over a pricing
+    gap) — and it must be impossible to miss in the log.
+    """
+    import warnings as _w
+
     t = MockDriver().run("x", "p", ARMS["baseline"], model="some-unlisted-model", seed=0)
-    assert compute_trajectory(t)["cost_usd"] == 0.0
+    with _w.catch_warnings(record=True) as caught:
+        _w.simplefilter("always")
+        traj = compute_trajectory(t)
+
+    assert traj["cost_usd"] == 0.0                       # doesn't crash
+    assert any("No price for model" in str(c.message) for c in caught), \
+        "an unpriced model must warn — a silent $0.00 corrupts cost_per_correct"
 
 
 def test_treatment_is_cheaper_than_baseline():

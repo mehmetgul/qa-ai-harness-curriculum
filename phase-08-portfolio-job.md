@@ -251,7 +251,7 @@ I built a 6-layer harness in Python:
 - 60 tasks across 6 categories (bug-fix, refactor, doc-gen, SQL,
   research, multi-turn)
 - 2 arms: Copilot CLI control / Copilot CLI + caveman treatment
-- 3 models: claude-3-5-sonnet-20241022, gpt-4o-mini, gpt-4o
+- 3 models: claude-sonnet-5, gpt-4o-mini, gpt-4o
 - 3 random seeds per cell (54 cells × 3 = 162 runs)
 
 ### Key design choices

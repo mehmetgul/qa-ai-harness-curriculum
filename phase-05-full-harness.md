@@ -620,8 +620,8 @@ REFUSAL_PATTERNS = [
 PRICING_USD_PER_M_TOKENS = {
     "gpt-4o-mini": {"in": 0.15, "out": 0.60},
     "gpt-4o": {"in": 2.50, "out": 10.00},
-    "claude-3-5-sonnet-20241022": {"in": 3.00, "out": 15.00},
-    "claude-3-5-haiku-20241022": {"in": 0.80, "out": 4.00},
+    "claude-sonnet-5": {"in": 3.00, "out": 15.00},
+    "claude-haiku-4-5": {"in": 0.80, "out": 4.00},
 }
 
 def compute_trajectory(trace: Trace) -> dict:
@@ -877,7 +877,7 @@ Respond with JSON:
   "specific_strengths": "...", "specific_weaknesses": "..."}}"""
 
 def judge(task_prompt: str, final_output: str, files: list[str],
-          rubric: str, judge_model: str = "claude-3-5-sonnet-20241022") -> dict:
+          rubric: str, judge_model: str = "claude-sonnet-5") -> dict:
     msg = JUDGE_PROMPT.format(
         task=task_prompt, final_output=final_output,
         files="\n".join(files), rubric=rubric,
@@ -913,7 +913,7 @@ Same biases as Phase 2's LLM-as-judge:
 ```python
 def pairwise_judge(task_prompt: str,
                    output_a: str, output_b: str,
-                   judge_model: str = "claude-3-5-sonnet-20241022") -> dict:
+                   judge_model: str = "claude-sonnet-5") -> dict:
     """Returns who 'wins' on quality; runs twice with swapped positions."""
     PROMPT = """You are evaluating two AI assistant responses to the same task.
 
@@ -1322,7 +1322,7 @@ Everything assembled. Now run the real experiment.
 $ harness run \
     --tasks tasks.yaml \
     --arms baseline,control,treatment \
-    --models openai/gpt-4o-mini,anthropic/claude-3-5-haiku \
+    --models openai/gpt-4o-mini,anthropic/claude-haiku-4-5 \
     --seeds 3 \
     --concurrency 6 \
     --budget 50.00 \
@@ -1488,10 +1488,10 @@ For your final report, include limitations:
 - **Domain coverage**: 5 categories, 50 tasks — not a comprehensive
   representation of all Copilot CLI use; specifically light on X, Y, Z.
 - **Model coverage**: 2 models; doesn't generalize to gpt-4o or
-  claude-3-5-sonnet.
+  claude-sonnet-5.
 - **Time pinning**: model snapshot IDs at run time; provider may have
   updated since.
-- **Judge bias**: judge is claude-3-5-sonnet; could favor Anthropic
+- **Judge bias**: judge is claude-sonnet-5; could favor Anthropic
   outputs by ~3pp (cite the cross-family bias literature if you can).
 - **Caveman version**: SHA of the caveman.instructions.md used.
 - **No code execution sandboxing**: agent's bash tool runs in tempdir,

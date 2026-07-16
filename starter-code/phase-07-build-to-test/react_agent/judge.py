@@ -60,7 +60,7 @@ def grade(traj: Trajectory, expected: str, ideal_steps: int = 1,
 
 # --- fuzzy correctness path (injectable judge_fn; keyless in tests) -------------------
 
-def _default_judge_fn(model: str = "claude-3-5-sonnet-20241022") -> JudgeFn:
+def _default_judge_fn(model: str = "claude-sonnet-5") -> JudgeFn:
     def call(prompt: str) -> str:
         import anthropic  # lazy: only needed on the live path
         client = anthropic.Anthropic()

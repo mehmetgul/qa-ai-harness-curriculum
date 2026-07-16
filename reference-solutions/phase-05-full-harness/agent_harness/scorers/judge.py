@@ -14,7 +14,7 @@ from typing import Callable, Dict, Optional
 JudgeFn = Callable[[str], str]  # prompt -> raw model text
 
 
-def _default_judge_fn(model: str = "claude-3-5-sonnet-20241022") -> JudgeFn:
+def _default_judge_fn(model: str = "claude-sonnet-5") -> JudgeFn:
     def call(prompt: str) -> str:
         import anthropic  # lazy: only needed on the live path
         client = anthropic.Anthropic()

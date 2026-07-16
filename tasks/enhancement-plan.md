@@ -42,7 +42,7 @@ own thesis.
 
 ## Wave 1 — Credibility fixes (mechanical, do first)
 
-- [ ] 1.1 Fix verified code bugs
+- [x] 1.1 Fix verified code bugs — DONE
   - [x] `debate()` non-default-after-default SyntaxError + undefined `call_llm`
         (phase-07-build-to-test.md:1104, :1108, :1113, :1121 — uses `call_llm`,
         file defines `call_claude` at :269)
@@ -99,15 +99,30 @@ own thesis.
       pass double-shifts; the dry run caught exactly that bug in my first draft).
       The newer bolted-on modules (`phase3/`, `phase4/`) already had the correct
       number and were only re-spelled, never shifted.
-- [ ] 1.3 Model modernization via a registry (NOT a shared module — that would couple
-      the standalone starter zips)
-  - [ ] `models.json` registry + `check-models` script
-  - [ ] ~80 stale IDs (`gpt-4o-mini`, `claude-3-5-*`). Model era currently runs
-        *backwards*: P0/P1 current, P2 uniformly late-2024.
-  - [ ] Add current models to P5 `PRICING_USD_PER_M` — unknown model silently costs
-        $0.00 today; log a warning on fallthrough.
-  - [ ] Port P4 M13's "verify model currency" discipline back to P0/P2/P3.
-- [ ] 1.4 **The curriculum tests itself** (durable mechanism — critique's best idea)
+- [x] 1.3 **DONE (partial by design — the partiality IS the honesty).**
+  - [x] `models.json` registry + `scripts/check_models.py` (fails on deprecated, warns
+        on pending) + `scripts/fix_model_ids.py` (dry-run first; `newline=""` so it
+        can't repeat the CRLF disaster).
+  - [x] **All 25 Anthropic stale IDs migrated** — `claude-3-5-*` → `claude-sonnet-5` /
+        `claude-haiku-4-5`, incl. `-latest` floating aliases (an eval pointed at a
+        moving target silently redefines its own baseline) and a malformed
+        `claude-3-haiku`. Zero deprecated IDs remain; CI enforces it.
+  - [x] **87 `gpt-4o-mini` + 12 `gpt-4o` deliberately NOT migrated.** The current OpenAI
+        ID could not be verified against live docs, and inventing a plausible-looking
+        model ID is precisely the failure this curriculum teaches against — a wrong ID
+        looks exactly like a right one until someone spends money. They sit in
+        `models.json → pending_verification`, reported loudly by CI every run, with a
+        10-minute resolution recipe. **Author action: one pass on the live OpenAI docs,
+        add pairs to fix_model_ids.py, flip CI to `--strict`.**
+  - [x] P5 pricing: the migration incidentally fixed the missing-current-model half. The
+        silent `$0.00` fallthrough now emits a `RuntimeWarning` naming the model and
+        saying cost_per_correct is meaningless — with a regression test verified to fail
+        against the old code. Starter's TODO reworded: it used to *teach* the silent
+        zero ("an unknown model should cost 0.0, not crash").
+  - [x] Prices flagged `UNVERIFIED PLACEHOLDER` + `PRICING_VERIFIED_ON` in both starter
+        and reference — the migration renamed keys but carried 2024 prices onto them,
+        which is exactly the kind of quiet wrongness the course warns about.
+- [x] 1.4 **The curriculum tests itself** (durable mechanism — critique's best idea)
   - [x] `scripts/check_code_blocks.py` — compile-checks every Python block. 132/134
         parse; the 2 skips are explicitly marked sketches. Found 2 real SyntaxErrors
         on its first run that four deep reviewers had missed.
@@ -121,8 +136,7 @@ own thesis.
         reverting Phase 6 to broken (7 hits, exit 1). 155 refs currently clean.
   - [x] `.github/workflows/curriculum-checks.yml` — all four checks + portal build +
         an explicit CRLF assertion. Whole suite verified green locally.
-  - [ ] CI: check model IDs against `models.json` (guards 1.3 recurring) — blocked on
-        1.3 populating real IDs first
+  - [x] `scripts/check_models.py` wired into CI — fails on deprecated, warns on pending.
 
 ## Wave 2 — Structural reconciliation (the real work)
 
@@ -149,7 +163,7 @@ own thesis.
       P0:1408, P4:2070, P3:1813 (which had caveman "dropping retrieved chunks" — now
       reframed as the *third* RAG culprit: correct reasoning, lossy delivery, which is
       the genuinely interesting failure the triad exposes).
-- [ ] 2.4 **DISCOVERED 2026-07-16 — Phase 2 M1/M3 are non-runnable for everyone.**
+- [x] 2.4 **DISCOVERED 2026-07-16 — Phase 2 M1/M3 are non-runnable for everyone.**
       Six references across P2/P4/P5 send learners to
       `~/IdeaProjects/other-projects/caveman-main/evals/` and assert "you have it
       locally". Nobody has it — verified it does not exist on the author's own machine
