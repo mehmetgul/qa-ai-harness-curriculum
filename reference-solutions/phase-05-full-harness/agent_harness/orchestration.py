@@ -52,7 +52,13 @@ def run_one(task: Task, arm: Arm, driver: AgentDriver, seed: int = 0,
     """
     trace = None
     last_err = None
-    for attempt in range(1, max_retries + 2):  # 1 .. max_retries+1
+    # Bind explicitly rather than relying on the loop variable surviving the `break`.
+    # `attempt` leaking out of a for-loop happens to work, but it makes the success
+    # path silently depend on the loop having run at least once — and "attempts" is a
+    # number that ends up in your published results. Count it on purpose.
+    attempts = 0
+    for _ in range(max_retries + 1):
+        attempts += 1
         try:
             trace = driver.run(task.id, task.prompt, arm, model=model, seed=seed)
             break
@@ -61,19 +67,28 @@ def run_one(task: Task, arm: Arm, driver: AgentDriver, seed: int = 0,
             continue  # transient — try again
         except Exception as e:  # noqa: BLE001 - logic error / captured as data, do NOT retry
             return {"task_id": task.id, "arm": arm.name, "seed": seed,
-                    "error": f"{type(e).__name__}: {e}", "attempts": attempt}
+                    "error": f"{type(e).__name__}: {e}", "attempts": attempts}
 
     if trace is None:
         return {"task_id": task.id, "arm": arm.name, "seed": seed,
-                "error": last_err, "attempts": max_retries + 1}
+                "error": last_err, "attempts": attempts}
 
     traj = compute_trajectory(trace)
     end = score_end_state(task, trace) if task.end_state_check else None
+
+    # Preserve a None verdict. `bool(None)` is False, so coercing here would relabel
+    # "this row was never scored" as "the agent got it wrong" — silently, and in the
+    # direction that makes your treatment look worse. Unscored is its own state.
+    passed = None
+    if end is not None and end.get("passed") is not None:
+        passed = bool(end["passed"])
+
     return {
         "task_id": task.id, "arm": arm.name, "seed": seed, "model": trace.model,
         "trajectory": traj,
-        "passed": bool(end["passed"]) if end else None,
-        "error": None, "attempts": attempt,
+        "passed": passed,
+        "error": end.get("error") if end else None,
+        "attempts": attempts,
     }
 
 

@@ -25,6 +25,28 @@ SCORERS = {
 
 
 def score_end_state(task: Task, trace: Trace) -> Dict:
-    """Dispatch to the task's property scorer. Returns {passed: bool, ...}."""
-    fn = SCORERS[task.end_state_check]
+    """Dispatch to the task's property scorer. Returns {passed: bool, ...}.
+
+    An unknown scorer name is a bug in YOUR task file, not a failure of the agent — so
+    it must not be recorded as `passed: False`. That would quietly blame the system
+    under test for your typo and bury one bad row in a thousand good ones.
+
+    It also must not crash a 900-run sweep on row 400. Everywhere else this harness
+    captures errors as data and keeps going; a KeyError here would be the one place
+    that throws away four hundred completed runs over a misspelling.
+
+    So: neither pass nor fail. `passed: None` means "not scored", the reason travels
+    with the row, and the reporting layer can count unscored rows instead of silently
+    averaging them in as zeros.
+    """
+    fn = SCORERS.get(task.end_state_check)
+    if fn is None:
+        return {
+            "passed": None,
+            "expected": task.expected,
+            "error": (
+                f"unknown end_state_check {task.end_state_check!r} on task {task.id!r} "
+                f"— known: {sorted(SCORERS)}"
+            ),
+        }
     return fn(trace, task.expected)

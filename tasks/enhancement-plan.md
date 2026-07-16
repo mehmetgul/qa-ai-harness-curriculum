@@ -66,7 +66,15 @@ own thesis.
         never have run. Plus 3 quoted `"phase-1"` path segments the slash-anchored
         migration regex never saw. Linter extended to catch both classes.
   - [x] Phantom `rtk` tool: 7 occurrences across P1 M9, P2 M11, P8 M9 → plain git/jq/less
-  - [ ] P6 M4 malformed 3-col-in-2-col table rows; "five things"/six-row; "Phase 4 or 4"
+  - [x] P6 malformed tables — 3 rows fixed (M4 :593, M6 :860 had a phantom 3rd "Fix"
+        column whose advice silently vanished from the render; M4 :484 had an
+        unescaped `|` inside `curl | bash` splitting the cell). Found by writing
+        `scripts/check_tables.py`, now in CI — markdown drops overflow cells silently,
+        so this class of bug is invisible by construction.
+  - [x] "five things"/six-row — **CLAIM REJECTED.** The reviewer miscounted. The table
+        has 6 rows but row 1 ("New PR broke a metric") is the ✅/✅ contrast row showing
+        what CI *does* catch. Exactly 5 rows are monitoring-only. The heading is right.
+  - [x] "Phase 4 or 4" typo — **DOES NOT REPRODUCE.** No such string in any phase file.
   - [ ] `orchestration.py` attempts loop-variable leak; `end_state.py` KeyError →
         graceful error row
   - [ ] P8 employer list: HumanLoop wound down, Codeium→Windsurf→Cognition acquired,

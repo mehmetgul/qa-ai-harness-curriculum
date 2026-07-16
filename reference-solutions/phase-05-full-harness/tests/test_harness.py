@@ -145,6 +145,35 @@ def test_logic_error_is_not_retried():
     assert drv.calls == 1  # never retried
 
 
+# --- unscored is not failed ----------------------------------------------------------
+
+def test_unknown_scorer_is_unscored_not_failed():
+    """A typo in YOUR task file must not be recorded as the agent failing.
+
+    Scoring it False would blame the system under test for an authoring mistake and
+    drag the arm's pass rate down by one row that nobody ever looks at again.
+    """
+    task = Task(id="a", category="bug-fix", prompt="p",
+                end_state_check="keyword_containz", expected="42")   # deliberate typo
+    end = score_end_state(task, MockDriver().run("a", "p", ARMS["baseline"], seed=0))
+    assert end["passed"] is None                      # neither pass nor fail
+    assert "keyword_containz" in end["error"]         # the reason travels with the row
+
+
+def test_unknown_scorer_does_not_crash_the_sweep_and_stays_none():
+    """...and it must not coerce to False on the way out of run_one().
+
+    `bool(None)` is False, so a careless `bool(end["passed"])` silently relabels
+    "never scored" as "wrong answer" — in the direction that flatters nobody and
+    corrupts the headline.
+    """
+    task = Task(id="a", category="bug-fix", prompt="p",
+                end_state_check="keyword_containz", expected="42")
+    row = run_one(task, ARMS["baseline"], MockDriver(), seed=0)
+    assert row["passed"] is None                      # NOT False
+    assert row["error"] is not None and "unknown end_state_check" in row["error"]
+
+
 # --- end-to-end finding --------------------------------------------------------------
 
 def test_report_shows_cost_win_without_correctness_change():

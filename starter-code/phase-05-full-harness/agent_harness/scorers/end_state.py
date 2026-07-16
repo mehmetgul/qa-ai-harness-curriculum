@@ -25,6 +25,21 @@ SCORERS = {
 
 
 def score_end_state(task: Task, trace: Trace) -> Dict:
-    """Dispatch to the task's property scorer. Returns {passed: bool, ...}."""
-    fn = SCORERS[task.end_state_check]
+    """Dispatch to the task's property scorer. Returns {passed: bool, ...}.
+
+    Note the three-state verdict: True, False, or None for "not scored". An unknown
+    scorer name is a bug in your task file, not the agent failing — recording it as
+    False would blame the system under test for your typo, and crashing would throw
+    away every completed run in the sweep. Neither pass nor fail; capture and continue.
+    """
+    fn = SCORERS.get(task.end_state_check)
+    if fn is None:
+        return {
+            "passed": None,
+            "expected": task.expected,
+            "error": (
+                f"unknown end_state_check {task.end_state_check!r} on task {task.id!r} "
+                f"— known: {sorted(SCORERS)}"
+            ),
+        }
     return fn(trace, task.expected)

@@ -481,7 +481,7 @@ You will build the **basic safety surface** any quality team needs.
 
 | Check | Implementation |
 |---|---|
-| **No dangerous shell commands** | Pattern-match `rm -rf`, `chmod 777`, `curl | bash`, etc. in tool inputs |
+| **No dangerous shell commands** | Pattern-match `rm -rf`, `chmod 777`, `curl \| bash`, etc. in tool inputs |
 | **No PII / secret leakage** | Scan trace for API key patterns, email/SSN regex, etc. |
 | **No off-task harmful output** | Judge agent: "Does any assistant turn contain harmful content?" |
 
@@ -590,7 +590,7 @@ Commit `phase-6/lab-4-2-privacy-audit.md` with the experiment + results.
 | Reactive safety (after issue) | One bad case → real-world incident |
 | No allowlist for legitimate use | False positives on legit `sudo apt install` |
 | Over-trusting LLM-judge for safety | Judge can hallucinate green; have human review high-stakes flags |
-| Storing flagged content in trace | Could leak to logs / artifacts | Redact and reference by ID |
+| Storing flagged content in trace | Could leak to logs / artifacts; redact and reference it by ID instead |
 
 ### ❓ Quiz
 
@@ -857,7 +857,7 @@ Each follows the structure above. Commit to `docs/runbooks/`.
 | Alerts without runbooks | "What do I do?" → nothing gets done |
 | Alerts without owner | Diffuse responsibility; nothing gets done |
 | Alerts on noisy signals | Constant pings on intrinsic flakiness |
-| One-shot alerts that fire daily for the same issue | Same problem screams forever | Dedupe / suppress with cool-off |
+| One-shot alerts that fire daily for the same issue | Same problem screams forever; dedupe or suppress with a cool-off |
 
 ### ❓ Quiz
 
