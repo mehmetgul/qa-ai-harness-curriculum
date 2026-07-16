@@ -649,6 +649,31 @@ alone hides "we got 90% pass but it cost 3× more."
 import statistics
 from collections import Counter
 
+
+def p95(values: list[float]) -> float:
+    """95th percentile. ONE definition, used everywhere in the harness.
+
+    Two things this fixes, both of which quietly inflate your tail numbers:
+
+    1. The old code fell back to `max(values)` whenever it had fewer than 20 samples.
+       max() is p100, not p95. Your per-cell samples (one arm x one model) are often
+       small, so the "p95 latency" you published was frequently just the worst run.
+
+    2. The reporting layer used a different formula from this one — `sorted(v)[int(.95*n)]`,
+       a nearest-rank variant biased high. Two p95s in one codebase means the number in
+       your report never quite matches the number in your logs, and you will lose an
+       afternoon to it.
+
+    method="inclusive" keeps the estimate inside the observed range, which is the
+    honest behaviour when n is small: it will not invent a tail you did not measure.
+    """
+    if not values:
+        return 0.0
+    if len(values) < 2:
+        return float(values[0])
+    return statistics.quantiles(values, n=100, method="inclusive")[94]
+
+
 def aggregate(trajectory_results: list[dict], pass_results: list[bool]):
     n = len(trajectory_results)
     pass_count = sum(pass_results)
@@ -663,11 +688,11 @@ def aggregate(trajectory_results: list[dict], pass_results: list[bool]):
         "pass_rate": pass_count / n if n else 0,
         "mean_turn_count": statistics.mean(turns) if turns else 0,
         "p50_turn_count": median_turn,
-        "p95_turn_count": statistics.quantiles(turns, n=20)[18] if len(turns) >= 20 else max(turns or [0]),
+        "p95_turn_count": p95(turns),
         "mean_cost_usd": statistics.mean(costs) if costs else 0,
         "cost_per_correct": (sum(costs) / pass_count) if pass_count else float("inf"),
         "mean_latency_s": statistics.mean(latencies) if latencies else 0,
-        "p95_latency_s": statistics.quantiles(latencies, n=20)[18] if len(latencies) >= 20 else max(latencies or [0]),
+        "p95_latency_s": p95(latencies),
         "refusal_rate": refusals / n if n else 0,
         "excess_turn_count": excess,
         "unique_tool_sequences": len(set(r["tool_sequence"] for r in trajectory_results)),
@@ -1149,6 +1174,9 @@ from collections import defaultdict
 from statistics import mean, median
 from statsmodels.stats.contingency_tables import mcnemar
 
+# One percentile definition for the whole harness — see the note in aggregate.py.
+from agent_harness.scorers.aggregate import p95
+
 def load_results(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
@@ -1168,7 +1196,10 @@ def generate_report(results_path: Path, out_path: Path):
         mean_turns = mean(r["trajectory"]["turn_count"] for r in rs) if rs else 0
         mean_cost = mean(r["trajectory"]["cost_usd"] for r in rs)
         cost_per_correct = sum(r["trajectory"]["cost_usd"] for r in rs) / passed if passed else float("inf")
-        p95_lat = sorted(r["trajectory"]["latency_s"] for r in rs)[int(0.95 * n)] if n else 0
+        # Import the harness's ONE p95 rather than re-deriving it here. The old inline
+        # `sorted(...)[int(0.95 * n)]` disagreed with the aggregator's definition, so the
+        # report and the logs quietly printed different tails for the same run.
+        p95_lat = p95([r["trajectory"]["latency_s"] for r in rs])
         rows.append(f"| {model} | {arm} | {n} | {passed/n:.1%} | {mean_turns:.1f} | ${mean_cost:.3f} | ${cost_per_correct:.3f} | {p95_lat:.1f}s |")
     # McNemar's per (model, treatment vs control)
     mcnemar_rows = ["", "## McNemar's: treatment vs control", "",

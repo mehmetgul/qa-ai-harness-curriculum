@@ -46,14 +46,25 @@ own thesis.
   - [x] `debate()` non-default-after-default SyntaxError + undefined `call_llm`
         (phase-07-build-to-test.md:1104, :1108, :1113, :1121 — uses `call_llm`,
         file defines `call_claude` at :269)
-  - [ ] `JUDGE_MODEL` assigned but never used; comment claims `gpt-4o` is a
-        "different family from gpt-4o-mini" — same family, contradicts the
-        self-preference-bias lesson being taught (phase-02:607-608)
-  - [ ] P2 M7 `run.py` — add argparse to match the advertised `--arms/--models` CLI
-  - [ ] P3 `snapshot_match` — missing golden returns pass; make it NOANSWER; pin
-        the embedding model
-  - [ ] P5 p95 — `statistics.quantiles(..., method='inclusive')` w/ guarded indexing
-        (aggregate.py + markdown.py)
+  - [x] `JUDGE_MODEL` assigned but never used; comment claimed `gpt-4o` is a
+        "different family from gpt-4o-mini" — same family, contradicting the
+        self-preference lesson the module teaches. Judge is now Anthropic vs an
+        OpenAI SUT, uses the variable, and prints provenance with every verdict.
+  - [x] P2 M7 `run.py` — argparse added (+ the `argparse` import it lacked); arms
+        validated against arms.yaml so a typo can't silently run 2 arms as 3.
+        Advertised command also used a malformed `claude-3-haiku`. Marked the
+        example numbers as illustrative-not-measured.
+  - [x] P3 `snapshot_match` — missing golden returned **pass**, so an unblessed canary
+        was green forever. Now NOANSWER (+ `NOANSWER` import, `EMBEDDING_MODEL` pinned
+        and stored in each golden record so a silent embedder upgrade can't drift it).
+  - [x] P5 p95 — reviewer was partly wrong: `[18]` IS p95 and no IndexError reproduced.
+        The real bugs: the `<20` fallback returned `max()` (p100), and reporting used a
+        *second, disagreeing* formula. Empirically both reported **100.0 as p95** on a
+        10-sample outlier set where the true value is 55.5. One shared `p95()` now.
+  - [x] **DISCOVERED**: `python -m phase-2.sql_eval.gate` (5 sites) was doubly broken —
+        wrong phase number AND hyphens are illegal in Python module names, so it could
+        never have run. Plus 3 quoted `"phase-1"` path segments the slash-anchored
+        migration regex never saw. Linter extended to catch both classes.
   - [x] Phantom `rtk` tool: 7 occurrences across P1 M9, P2 M11, P8 M9 → plain git/jq/less
   - [ ] P6 M4 malformed 3-col-in-2-col table rows; "five things"/six-row; "Phase 4 or 4"
   - [ ] `orchestration.py` attempts loop-variable leak; `end_state.py` KeyError →
@@ -86,9 +97,13 @@ own thesis.
         fail on the author's own machine).
   - [x] Portal `validate()` — build fails loudly if any phase parses to 0 modules/labs
         or loses its hour total. Proven by deliberate corruption → exit 1.
-  - [ ] CI: lint lab paths against the phase number (guards 1.2 recurring)
-  - [ ] CI: check model IDs against `models.json` (guards 1.3 recurring)
-  - [ ] Wire all checks into a GitHub Actions workflow
+  - [x] `scripts/check_lab_paths.py` — enforces "a phase writes to its own directory";
+        allows backward refs, rejects forward ones. Verified against the real bug by
+        reverting Phase 6 to broken (7 hits, exit 1). 155 refs currently clean.
+  - [x] `.github/workflows/curriculum-checks.yml` — all four checks + portal build +
+        an explicit CRLF assertion. Whole suite verified green locally.
+  - [ ] CI: check model IDs against `models.json` (guards 1.3 recurring) — blocked on
+        1.3 populating real IDs first
 
 ## Wave 2 — Structural reconciliation (the real work)
 
@@ -129,8 +144,13 @@ own thesis.
   - [ ] MDE calculator ("at N=24 paired you can only detect X pp")
   - [ ] P3 new M7.5: flaky-gate simulation lab (run 5-case smoke 20×, plot false-fail
         rate per FAIL_DELTA) — very QA-native; turns a hand-wave into a measurement
-  - [ ] P3 `gate.py`: wire McNemar in. Module promises "a threshold + significance test
-        decides" (:114) but ships a bare threshold (:1174).
+  - [x] P3 `gate.py`: McNemar wired in (pulled forward from Wave 3 — it was the same
+        defect as a Wave 1 item). Deeper than reported: the baseline stored only a
+        **rate**, but a paired test needs per-case outcomes — so the snapshot format
+        had to change (`sample_results()`). The gate now fails only when the drop is
+        large AND the paired test agrees; a large-but-insignificant drop warns as
+        "underpowered — NOT evidence of safety", which is the honest reading at
+        smoke-test N. Added a plain-English note on what the gate cannot see.
   - [ ] P5: per-task pass^k instead of averaging seeds away; hierarchical (task→seed)
         bootstrap for the paired CI; state MDE in the eval card — the honest answer to
         "900 runs" really being ~50 paired tasks

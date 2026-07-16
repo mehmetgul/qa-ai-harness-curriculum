@@ -28,7 +28,20 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 PHASE_FILE_RE = re.compile(r"^phase-(\d\d)-")
+
+# Directory paths: phase-3/foo, phase3/foo
 PATH_RE = re.compile(r"phase-?(\d+)/")
+
+# Quoted path SEGMENTS: Path(...) / "phase-2" / "dataset", os.path.join(.., "phase-2", ..)
+# These carry no slash, so PATH_RE never saw them — which is exactly how three of them
+# survived the original migration untouched.
+QUOTED_RE = re.compile(r"""["']phase-(\d+)["']""")
+
+# Python module paths: `python -m phase-3.sql_eval.gate`, `from phase-3.sql_eval import x`
+# These are ALWAYS wrong, whatever the number: Python module names cannot contain a
+# hyphen, so `phase-3` is not importable and the command cannot run. The package is
+# `sql_eval`; the phase directory is just where you run from.
+MODULE_RE = re.compile(r"(?:python\s+-m\s+|from\s+|import\s+)phase-?\d+\.")
 
 # Verbs that mean "put your work here" — these must target the phase's own directory.
 # A bare mention ("your phase-2/ repo from last phase") is a reference, not a write.
@@ -55,7 +68,16 @@ def main() -> int:
         text = path.read_text(encoding="utf-8")
 
         for lineno, line in enumerate(text.splitlines(), start=1):
-            found = PATH_RE.findall(line)
+            # A hyphenated phase dir can never be a Python module — flag regardless
+            # of which number it names.
+            if MODULE_RE.search(line):
+                errors.append(
+                    f"{path.name}:{lineno}  `phase-N.<pkg>` is not importable — Python "
+                    f"module names cannot contain a hyphen. Run from inside the phase "
+                    f"directory instead.\n      {line.strip()[:90]}"
+                )
+
+            found = PATH_RE.findall(line) + QUOTED_RE.findall(line)
             if not found:
                 continue
             checked += 1

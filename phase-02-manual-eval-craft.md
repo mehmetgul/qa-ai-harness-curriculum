@@ -628,14 +628,24 @@ For **absolute scoring** (CI thresholds, longitudinal tracking): use pointwise.
 Create `phase-2/demos/pairwise_judge.py`:
 
 ```python
-"""Pairwise judge with position-swap bias control."""
-import os
+"""Pairwise judge with position-swap and cross-family bias control."""
 import json
-from openai import OpenAI
 
-client = OpenAI()
-JUDGE_MODEL = "claude-3-5-sonnet-20241022"  # if you have anthropic key
-# Or: JUDGE_MODEL = "gpt-4o" — different family from gpt-4o-mini being judged
+# The SUT wrote SQL with an OpenAI model, so the judge is a CLAUDE model.
+# This is the self-preference mitigation from the table above, in code: a GPT judge
+# scoring GPT output reliably flatters it. Different family, on purpose.
+#
+# If you only have one provider's key, say so in your report's Limitations section
+# and treat every margin under a few points as unreadable. An un-mitigated judge is
+# not a cheaper judge — it is a judge with an unknown bias in an unknown direction.
+#
+# Model IDs live in models.json at the repo root. Verify them (and the prices)
+# against the provider's live docs before you spend anything — see Phase 4 Module 13.
+from anthropic import Anthropic
+
+judge_client = Anthropic()
+JUDGE_MODEL = "claude-sonnet-5"      # judge  — Anthropic family
+SUT_MODEL = "gpt-4o-mini"            # system under test — OpenAI family
 
 JUDGE_PROMPT = """You are evaluating which SQL query better answers the user's question.
 
@@ -659,14 +669,20 @@ Respond with JSON: {{"winner": "A" or "B" or "tie", "reasoning": "<one sentence>
 
 
 def judge_once(schema: str, question: str, a: str, b: str) -> dict:
-    """One judgment call — no bias control."""
-    resp = client.chat.completions.create(
-        model="gpt-4o",
+    """One judgment call — cross-family, but no position control yet.
+
+    Note this uses JUDGE_MODEL rather than a hardcoded string. That sounds pedantic
+    until you realise a hardcoded judge model is how a "cross-family" judge quietly
+    becomes a same-family one six months later, with the comment still claiming
+    otherwise. The model is a parameter of the experiment; record it like one.
+    """
+    resp = judge_client.messages.create(
+        model=JUDGE_MODEL,
+        max_tokens=512,
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(
             schema=schema, question=question, a=a, b=b)}],
-        response_format={"type": "json_object"},
     )
-    return json.loads(resp.choices[0].message.content)
+    return json.loads(resp.content[0].text)
 
 
 def judge_with_swap(schema: str, question: str, a: str, b: str) -> dict:
@@ -684,8 +700,15 @@ def judge_with_swap(schema: str, question: str, a: str, b: str) -> dict:
 if __name__ == "__main__":
     schema = "users(id, email, created_at)"
     q = "Find users who signed up in the last 7 days"
+    # Two candidate answers your SUT produced earlier, for the same question.
     a = "SELECT * FROM users WHERE created_at >= NOW() - INTERVAL '7 days';"
     b = "SELECT id, email FROM users WHERE created_at > CURRENT_DATE - 7;"
+
+    # Print the provenance with the verdict, always. A judgment without the judge
+    # model recorded next to it is unreproducible six months later, when both models
+    # have been silently retired and you cannot explain your own numbers.
+    print(f"SUT:   {SUT_MODEL}  (wrote both candidates)")
+    print(f"Judge: {JUDGE_MODEL}  (different family — self-preference control)\n")
 
     print("Single judgment:")
     print(judge_once(schema, q, a, b))
@@ -1093,18 +1116,27 @@ So far you've planned. Now you build. By the end of this module you have a
 script that:
 
 ```bash
-$ python phase-2/run.py --arms baseline,control,treatment --models gpt-4o-mini,claude-3-haiku
+$ python phase-2/run.py --arms baseline,control,treatment --models gpt-4o-mini,claude-haiku-4-5
 Running 30 cases × 3 arms × 2 models = 180 evaluations...
 [████████████████████████] 180/180 — $0.42 spent
 Results → phase-2/results/run-001.csv
 Summary:
-  baseline + gpt-4o-mini:    pass 18/30 (60%)  cost $0.08  latency 1.2s
-  control  + gpt-4o-mini:    pass 22/30 (73%)  cost $0.09  latency 1.3s
-  treatment+ gpt-4o-mini:    pass 25/30 (83%)  cost $0.11  latency 1.4s
-  baseline + claude-3-haiku: pass 17/30 (57%)  cost $0.04  latency 0.9s
-  control  + claude-3-haiku: pass 21/30 (70%)  cost $0.05  latency 1.0s
-  treatment+ claude-3-haiku: pass 24/30 (80%)  cost $0.06  latency 1.1s
+  baseline + gpt-4o-mini:     pass 18/30 (60%)  cost $0.08  latency 1.2s
+  control  + gpt-4o-mini:     pass 22/30 (73%)  cost $0.09  latency 1.3s
+  treatment+ gpt-4o-mini:     pass 25/30 (83%)  cost $0.11  latency 1.4s
+  baseline + claude-haiku-4-5: pass 17/30 (57%)  cost $0.04  latency 0.9s
+  control  + claude-haiku-4-5: pass 21/30 (70%)  cost $0.05  latency 1.0s
+  treatment+ claude-haiku-4-5: pass 24/30 (80%)  cost $0.06  latency 1.1s
 ```
+
+> **These numbers are illustrative, not measured.** They show the *shape* of the output.
+> Yours will differ — and if they land suspiciously close to these, be suspicious of
+> yourself, not pleased. Copying a plausible-looking number you did not observe is the
+> failure mode this whole phase exists to prevent.
+>
+> Note also what the +23pp baseline→treatment gap does *not* tell you on its own: how
+> much of it is the technique versus merely having a longer prompt. That's what the
+> `control` arm is for. Run `examples/three-arm-eval/` again if that hasn't sunk in.
 
 One command. Three numbers per (arm × model). Reproducible. Logged.
 That's the loop you'll live in for the rest of this bootcamp.
@@ -1128,6 +1160,7 @@ Create `phase-2/run.py`:
 ```python
 """Minimal eval runner — paired three-arm, multi-model."""
 import os
+import argparse
 import csv
 import time
 import json
@@ -1224,11 +1257,43 @@ def cost(model: str, tokens_in: int, tokens_out: int) -> float:
     return (tokens_in * p["in"] + tokens_out * p["out"]) / 1_000_000
 
 # --- Main ---
+def parse_args():
+    """Arms and models are EXPERIMENT PARAMETERS, so they belong on the command line.
+
+    Hardcoding them means the only way to re-run your study with one arm changed is to
+    edit the runner — which quietly changes the instrument between runs and leaves no
+    record of what you actually ran. Every flag here ends up quoted verbatim in your
+    report's Reproduction section (Module 9).
+    """
+    ap = argparse.ArgumentParser(description="Run the three-arm SQL eval.")
+    ap.add_argument("--arms", default="baseline,control,treatment",
+                    help="comma-separated arm names; must exist in arms.yaml")
+    ap.add_argument("--models", default="gpt-4o-mini,claude-haiku-4-5",
+                    help="comma-separated model IDs (see models.json — verify before spending)")
+    ap.add_argument("--limit", type=int, default=None,
+                    help="only run the first N cases — use this for a cheap smoke run")
+    return ap.parse_args()
+
+
 def main():
+    args = parse_args()
     cases = yaml.safe_load((DATA / "cases.yaml").read_text())
-    arms = yaml.safe_load((ROOT / "arms.yaml").read_text())
+    all_arms = yaml.safe_load((ROOT / "arms.yaml").read_text())
     schema = (DATA / "schema.sql").read_text()
-    models = ["gpt-4o-mini", "claude-3-5-haiku-20241022"]
+
+    models = [m.strip() for m in args.models.split(",") if m.strip()]
+    wanted = [a.strip() for a in args.arms.split(",") if a.strip()]
+
+    # Fail loudly on a typo'd arm rather than silently running two arms and
+    # reporting it as three. A study that quietly drops an arm is worse than one
+    # that crashes: it still produces a number.
+    missing = [a for a in wanted if a not in all_arms]
+    if missing:
+        raise SystemExit(f"arms.yaml has no arm(s): {missing}. Known: {list(all_arms)}")
+    arms = {a: all_arms[a] for a in wanted}
+
+    if args.limit:
+        cases = cases[:args.limit]
 
     out_path = RESULTS / f"run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.csv"
     fields = ["case_id", "arm", "model", "pass", "score_err", "tokens_in",

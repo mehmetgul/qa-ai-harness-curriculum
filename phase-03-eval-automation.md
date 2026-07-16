@@ -671,7 +671,7 @@ from pathlib import Path
 import yaml
 from inspect_ai.dataset import Sample, MemoryDataset
 
-ROOT = Path(__file__).parent.parent.parent / "phase-1" / "dataset"
+ROOT = Path(__file__).parent.parent.parent / "phase-2" / "dataset"
 
 def load_cases(include_holdout: bool = False) -> MemoryDataset:
     cases = yaml.safe_load((ROOT / "cases.yaml").read_text())
@@ -705,7 +705,7 @@ import sqlite3
 from pathlib import Path
 from inspect_ai.scorer import Score, scorer, accuracy, stderr
 
-SEED = (Path(__file__).parent.parent.parent / "phase-1" / "dataset" / "seed.sql").read_text()
+SEED = (Path(__file__).parent.parent.parent / "phase-2" / "dataset" / "seed.sql").read_text()
 
 def _setup_db():
     conn = sqlite3.connect(":memory:")
@@ -757,7 +757,7 @@ ARMS = {
     "baseline": "",
     "control": "You are a helpful assistant. Answer concisely.",
     "treatment": open(os.path.join(os.path.dirname(__file__),
-                                    "..", "..", "phase-1",
+                                    "..", "..", "phase-2",
                                     "arms", "treatment.txt")).read(),
 }
 
@@ -839,7 +839,13 @@ if __name__ == "__main__":
     print(compare(sys.argv[1], sys.argv[2]))
 ```
 
-Use: `python -m phase-2.sql_eval.post logs/<a>.eval logs/<b>.eval`
+Use, from inside `phase-3/`: `python -m sql_eval.post logs/<a>.eval logs/<b>.eval`
+
+> Note the invocation: you run it from inside the phase directory, and the module path
+> starts at `sql_eval`. Prefixing the phase directory onto the module path cannot work
+> — Python module names may not contain hyphens, so a `phase-3` package is not
+> importable. `sql_eval` is the package; the phase folder is just your working
+> directory. Same convention as the starter code.
 
 ### 🧪 LAB 5.1 — Complete the port + smoke test
 
@@ -1133,48 +1139,114 @@ Mitigations:
 
 ```python
 # phase-3/sql_eval/gate.py
-"""Decide pass/fail based on configurable thresholds."""
+"""Decide pass/fail with a hard floor AND a paired significance test.
+
+Module 1 promised that in an eval gate, "a threshold + significance test decides."
+This is that. A bare threshold on two point estimates cannot tell a real regression
+from run-to-run noise, and at the N's a PR smoke test can afford, most of what a bare
+threshold sees IS noise. A gate that flakes gets disabled within a month, and a
+disabled gate protects nothing.
+"""
 import sys
 import json
 from pathlib import Path
 from inspect_ai.log import read_eval_log
+from statsmodels.stats.contingency_tables import mcnemar
 
 # Tunable thresholds
-HARD_FLOOR = 0.40    # any arm below this fails hard
-WARN_DELTA = -0.03   # warn if any arm dropped >3pp vs baseline_snapshot
-FAIL_DELTA = -0.10   # fail if any arm dropped >10pp vs baseline_snapshot
+HARD_FLOOR = 0.40    # any arm below this fails hard, no statistics needed
+FAIL_DELTA = -0.10   # a drop this large fails IF the paired test agrees it's real
+WARN_DELTA = -0.03   # smaller drops only ever warn
+ALPHA = 0.05         # significance level for the paired test
 
 BASELINE = Path(__file__).parent / "baseline_snapshot.json"  # last known-good
 
-def pass_rates(log_dir: str) -> dict[str, float]:
-    rates = {}
+
+def sample_results(log_dir: str) -> dict[str, dict[str, bool]]:
+    """Per-case pass/fail, keyed by task@model then sample id.
+
+    Storing per-sample outcomes rather than a summary rate is what makes a paired test
+    possible at all. McNemar's asks "on how many INDIVIDUAL cases did we flip from pass
+    to fail, versus fail to pass?" — you cannot recover that from two percentages. A
+    baseline that stores only `0.83` has already thrown the information away.
+    """
+    out: dict[str, dict[str, bool]] = {}
     for p in sorted(Path(log_dir).glob("*.eval")):
         log = read_eval_log(str(p))
-        n = len(log.samples)
-        passed = sum(1 for s in log.samples if s.scores and
-                     any(sc.value == 1.0 for sc in s.scores.values()))
         key = f"{log.eval.task}@{log.eval.model}"
-        rates[key] = passed / n if n else 0.0
-    return rates
+        out[key] = {
+            str(s.id): bool(s.scores and any(sc.value == 1.0 for sc in s.scores.values()))
+            for s in log.samples
+        }
+    return out
+
+
+def pass_rates(log_dir: str) -> dict[str, float]:
+    return {
+        key: (sum(v.values()) / len(v) if v else 0.0)
+        for key, v in sample_results(log_dir).items()
+    }
+
+
+def paired_test(base: dict[str, bool], curr: dict[str, bool]) -> tuple[float, int, int]:
+    """McNemar's exact test on the cases present in BOTH runs.
+
+    Returns (p_value, n_regressed, n_improved).
+
+    Only the DISCORDANT pairs carry information — cases that passed before and fail now
+    (b), and cases that failed before and pass now (c). Cases that agree tell you
+    nothing about change, which is precisely why comparing two aggregate rates is weak:
+    it dilutes the signal with agreement.
+    """
+    shared = sorted(set(base) & set(curr))
+    b = sum(1 for k in shared if base[k] and not curr[k])   # pass -> fail (regressed)
+    c = sum(1 for k in shared if not base[k] and curr[k])   # fail -> pass (improved)
+    if b + c == 0:
+        return 1.0, 0, 0    # nothing changed on any individual case
+    # exact=True: correct for the small discordant counts a PR smoke test produces.
+    res = mcnemar([[0, b], [c, 0]], exact=True)
+    return float(res.pvalue), b, c
+
 
 def evaluate(log_dir: str):
-    rates = pass_rates(log_dir)
+    current = sample_results(log_dir)
+    rates = {k: (sum(v.values()) / len(v) if v else 0.0) for k, v in current.items()}
     baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
 
     failures = []
     warnings = []
     for key, rate in rates.items():
+        # The hard floor is a threshold on purpose: "this arm is broken" needs no
+        # significance test. Statistics are for detecting CHANGE, not brokenness.
         if rate < HARD_FLOOR:
             failures.append(f"❌ HARD: {key} at {rate:.1%} < floor {HARD_FLOOR:.0%}")
-        base = baseline.get(key)
-        if base is None:
+
+        base_entry = baseline.get(key)
+        if base_entry is None:
             warnings.append(f"⚠️ NEW: {key} at {rate:.1%} (no baseline)")
             continue
-        delta = rate - base
-        if delta <= FAIL_DELTA:
-            failures.append(f"❌ REGRESSION: {key} {base:.1%}→{rate:.1%} ({delta:+.1%})")
+
+        base_samples = base_entry["samples"]
+        base_rate = sum(base_samples.values()) / len(base_samples)
+        delta = rate - base_rate
+        p, regressed, improved = paired_test(base_samples, current[key])
+
+        # BOTH conditions must hold to fail: the drop is big enough to care about,
+        # AND the paired test says it is unlikely to be noise. Either alone is a
+        # false-alarm generator — and a gate that cries wolf gets switched off.
+        if delta <= FAIL_DELTA and p < ALPHA:
+            failures.append(
+                f"❌ REGRESSION: {key} {base_rate:.1%}→{rate:.1%} ({delta:+.1%}) "
+                f"— {regressed} case(s) broke, {improved} fixed, McNemar p={p:.4f}"
+            )
+        elif delta <= FAIL_DELTA:
+            warnings.append(
+                f"⚠️ LARGE BUT NOT SIGNIFICANT: {key} {delta:+.1%}, McNemar p={p:.3f} "
+                f"(only {regressed + improved} case(s) changed — underpowered, "
+                f"not evidence of safety)"
+            )
         elif delta <= WARN_DELTA:
-            warnings.append(f"⚠️ DRIFT: {key} {base:.1%}→{rate:.1%} ({delta:+.1%})")
+            warnings.append(f"⚠️ DRIFT: {key} {base_rate:.1%}→{rate:.1%} ({delta:+.1%}, p={p:.3f})")
 
     print("## Gate Result\n")
     if failures:
@@ -1195,14 +1267,36 @@ if __name__ == "__main__":
     sys.exit(evaluate(sys.argv[1]))
 ```
 
+**What this gate can and cannot do — read before you trust it.**
+
+The paired test buys you real protection against flaky failures: a 12pp drop where only
+one case actually flipped now warns instead of blocking the team's merge. That is the
+difference between a gate people keep and a gate people delete.
+
+But be honest about the other direction. At smoke-test N, **"not significant" is not
+"safe"** — it usually means *underpowered*. With 24 paired cases you can only detect
+fairly large regressions; a real 5pp harm will sail straight through this gate, and the
+`LARGE BUT NOT SIGNIFICANT` warning exists to say exactly that out loud rather than let
+a green check imply an all-clear. That is why the three-tier design has a nightly full
+run behind the PR smoke run, and why Module 7's flakiness floor matters: **never set
+`FAIL_DELTA` tighter than your measured noise floor.**
+
+If you want the number instead of the vibe — how big a regression *can* this gate see at
+your N? — that is the minimum detectable effect, and Phase 2 Module 5 makes you compute
+it. Put it in your README next to the gate config. A threshold whose detectable minimum
+nobody has computed is a threshold somebody made up.
+
 How to seed the baseline:
 
 ```bash
-inspect eval phase-3/sql_eval/task.py --model openai/gpt-4o-mini --log-dir logs/baseline
+cd phase-3
+inspect eval sql_eval/task.py --model openai/gpt-4o-mini --log-dir logs/baseline
 python -c "
-from phase-2.sql_eval.gate import pass_rates
+from sql_eval.gate import sample_results
 import json
-json.dump(pass_rates('logs/baseline'), open('phase-3/sql_eval/baseline_snapshot.json','w'), indent=2)
+# Store PER-CASE outcomes, not just the rate — the paired test needs them.
+snap = {k: {'samples': v} for k, v in sample_results('logs/baseline').items()}
+json.dump(snap, open('sql_eval/baseline_snapshot.json','w'), indent=2)
 "
 ```
 
@@ -1212,7 +1306,8 @@ Add to your workflow:
 
 ```yaml
       - name: Run gate
-        run: python -m phase-2.sql_eval.gate logs/ci
+        working-directory: phase-3
+        run: python -m sql_eval.gate logs/ci
 ```
 
 If `gate.py` exits 1, the workflow fails — blocking merge.
@@ -1310,15 +1405,26 @@ This catches **silent behavior drift** that pass/fail metrics miss
 # phase-3/sql_eval/snapshot_scorer.py
 import json
 from pathlib import Path
-from inspect_ai.scorer import Score, scorer, accuracy
+
+# NOANSWER is Inspect's "this scorer has no opinion" value, alongside CORRECT /
+# INCORRECT / PARTIAL. Inspect's scorer API has churned across 0.3.x — if this import
+# fails, check your version's value constants and adjust. The *idea* is what matters
+# and it ports to any framework: you need a third verdict that is neither pass nor
+# fail, or "unchecked" gets silently counted as "fine".
+from inspect_ai.scorer import NOANSWER, Score, scorer, accuracy
 from openai import OpenAI
 
 GOLDEN = Path(__file__).parent / "golden_snapshots.json"
 SIMILARITY_THRESHOLD = 0.85
+
+# Pinned, and written into every golden record. See the scorer below for why:
+# a stored vector is only comparable to a fresh one from the SAME embedder.
+EMBEDDING_MODEL = "text-embedding-3-small"
+
 client = OpenAI()
 
 def embed(text: str) -> list[float]:
-    r = client.embeddings.create(model="text-embedding-3-small", input=text)
+    r = client.embeddings.create(model=EMBEDDING_MODEL, input=text)
     return r.data[0].embedding
 
 def cosine(a, b):
@@ -1334,17 +1440,50 @@ def snapshot_match():
     async def score(state, target):
         case_id = state.sample_id
         actual = state.output.completion
+
         if case_id not in golden:
-            return Score(value=1.0, answer=actual,
-                         explanation="no golden snapshot — first run")
-        g_emb = golden[case_id]["embedding"]
-        a_emb = embed(actual)
-        sim = cosine(g_emb, a_emb)
+            # NOANSWER, not pass. A case with no golden has not been *checked* — and
+            # "unchecked" must never score the same as "verified correct".
+            #
+            # Returning 1.0 here is the single most seductive bug in snapshot testing:
+            # you add a canary, CI goes green, and you believe it is guarding you. It
+            # guards nothing, forever, and it is silent about it. The scorer is not
+            # asserting the output is right — it is admitting it has no idea.
+            return Score(value=NOANSWER, answer=actual,
+                         explanation=f"NO GOLDEN for {case_id} — bless it with "
+                                     f"`python -m sql_eval.bless {case_id}` before trusting this")
+
+        g = golden[case_id]
+        # Pin the embedding model alongside the vector. Embedding models get silently
+        # upgraded; when that happens the old vectors are not comparable to new ones,
+        # and every similarity quietly drifts. A snapshot whose embedder you cannot
+        # name is a snapshot of nothing.
+        if g.get("embedding_model") != EMBEDDING_MODEL:
+            return Score(value=NOANSWER, answer=actual,
+                         explanation=f"golden was embedded with {g.get('embedding_model')!r}, "
+                                     f"now running {EMBEDDING_MODEL!r} — re-bless, do not compare")
+
+        sim = cosine(g["embedding"], embed(actual))
         ok = sim >= SIMILARITY_THRESHOLD
         return Score(value=1.0 if ok else 0.0, answer=actual,
-                     explanation=f"sim={sim:.3f} (threshold {SIMILARITY_THRESHOLD})")
+                     explanation=f"sim={sim:.3f} (threshold {SIMILARITY_THRESHOLD}, "
+                                 f"embedder {EMBEDDING_MODEL})")
     return score
 ```
+
+Two things there are worth stealing for any snapshot system you build.
+
+**Unchecked is not a pass.** The original version of this scorer returned `1.0` when a
+case had no golden. That is how you end up with a canary set that is permanently green
+and permanently useless — nobody blesses it, and CI cheerfully agrees every time.
+`NOANSWER` is the honest verdict: this scorer has no opinion, and your gate must decide
+what to do with that (Module 7 — treat it as a warn, never as a pass).
+
+**Record the embedder next to the embedding.** Providers upgrade embedding models
+without asking you. When they do, your stored vectors and your fresh vectors live in
+different spaces, every cosine drifts a little, and you will spend a day blaming your
+prompt. Pin `EMBEDDING_MODEL`, store it in the golden file, and refuse to compare
+across a change.
 
 To **accept** new snapshots (deliberate update), run a script that loads
 fresh outputs, embeds them, writes them to `golden_snapshots.json` — and
@@ -1476,7 +1615,8 @@ Add to workflow:
 
 ```yaml
       - name: Cost gate
-        run: python -m phase-2.sql_eval.cost_gate logs/ci
+        working-directory: phase-3
+        run: python -m sql_eval.cost_gate logs/ci
 ```
 
 ### 🧠 Deep dive — historical results in SQLite
@@ -1526,7 +1666,8 @@ Wire into nightly workflow:
 ```yaml
       - name: Persist results
         if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
-        run: python -m phase-2.sql_eval.persist logs/ci "$DATASET_HASH" "$INSPECT_VERSION" "${{ github.sha }}"
+        working-directory: phase-3
+        run: python -m sql_eval.persist logs/ci "$DATASET_HASH" "$INSPECT_VERSION" "${{ github.sha }}"
 
       - name: Commit results DB
         run: |
