@@ -1463,24 +1463,117 @@ Define a conversation script:
 Each step is graded individually + the trajectory as a whole. Your driver
 needs an extended `run_conversation(steps)` method.
 
-### 🎥 DEMO — multi-turn anthropic driver
+### 🎥 DEMO — a complete multi-turn driver
+
+The key insight: a conversation is the single-turn loop from Module 4, wrapped in an
+outer loop over steps, with **one shared `messages` list that carries across steps.**
+That shared history *is* the multi-turn state — it's what lets turn 3 remember turn 1's
+constraint, and it's exactly what single-turn evals throw away.
 
 ```python
-# extension to AnthropicSDKDriver
+# extension to AnthropicSDKDriver (Module 4). Full loop, no `...`.
 def run_conversation(self, steps: list[dict], cwd: Path,
                      max_turns_per_step: int = 10) -> Trace:
-    messages = []
+    messages = []          # SHARED across every step — this is the conversation memory
     all_events = []
-    for step in steps:
+    t0 = self.clock.now()
+
+    for step_index, step in enumerate(steps):
         messages.append({"role": "user", "content": step["user"]})
-        # Run model until end_turn for this step
-        ... # similar inner loop to run(), but with shared `messages`
-        # Evaluate per-step expectations
-        ...
-    return Trace(...)
+
+        # Inner loop: let the model run tools until it finishes THIS step (end_turn),
+        # or until we hit the per-step turn cap (runaway guard).
+        for _ in range(max_turns_per_step):
+            resp = self.client.messages.create(
+                model=self.model, max_tokens=2048, tools=self.tools, messages=messages,
+            )
+            messages.append({"role": "assistant", "content": resp.content})
+            all_events.append(Event(
+                kind="assistant_turn", step=step_index,
+                timestamp=self.clock.now() - t0,
+                text="".join(b.text for b in resp.content if b.type == "text"),
+            ))
+
+            tool_uses = [b for b in resp.content if b.type == "tool_use"]
+            if not tool_uses:
+                break   # end_turn: the model is done with this step
+
+            # Execute each tool call, feed results back, record them as trace events.
+            tool_results = []
+            for tu in tool_uses:
+                result = self.execute_tool(tu.name, tu.input, cwd)   # your executor
+                all_events.append(Event(
+                    kind="tool_call", step=step_index, tool=tu.name,
+                    args=tu.input, result=result[:500],
+                    timestamp=self.clock.now() - t0,
+                ))
+                tool_results.append({
+                    "type": "tool_result", "tool_use_id": tu.id, "content": result,
+                })
+            messages.append({"role": "user", "content": tool_results})
+
+    return Trace(model=self.model, events=all_events, final_output=_last_text(all_events))
 ```
 
-CLI agents (Copilot CLI in REPL mode) need PTY-based driving from Module 3.
+Two things to notice, because they're the whole lesson: every `Event` carries its
+`step` index (so per-step grading can slice the trace), and `messages` is never reset
+between steps (so the agent's memory is real, and a turn-3 amnesia bug is *capturable*).
+
+CLI agents (Copilot CLI in REPL mode) need PTY-based driving — the same loop shape, but
+you write each step's text to the PTY master and read until the agent's prompt returns.
+See the PTY driver in Module 3; the outer step-loop here is identical, only the
+"send text / read until done" primitive changes.
+
+### 🎥 DEMO — per-step scoring (the part that was missing)
+
+The driver captures a step-tagged Trace. Now grade each step's `expect` block against the
+slice of the trace belonging to that step, and roll up to a conversation verdict:
+
+```python
+# multi_turn_scorer.py
+def score_step(events_for_step: list[Event], expect: dict) -> dict:
+    """Grade one step against its expect block. Returns {passed, checks}."""
+    checks = {}
+    final_text = next((e.text for e in reversed(events_for_step)
+                       if e.kind == "assistant_turn"), "")
+    tools_called = {e.tool for e in events_for_step if e.kind == "tool_call"}
+    files_touched = {e.args.get("path") for e in events_for_step
+                     if e.kind == "tool_call" and "path" in (e.args or {})}
+
+    if "in_response" in expect:
+        checks["in_response"] = bool(re.search(expect["in_response"], final_text))
+    if "tool_called" in expect:
+        checks["tool_called"] = expect["tool_called"] in tools_called
+    if "file_changed" in expect:
+        checks["file_changed"] = len(files_touched) > 0
+    if "file_unchanged" in expect:
+        checks["file_unchanged"] = len(files_touched) == 0
+
+    return {"passed": all(checks.values()), "checks": checks}
+
+
+def score_conversation(trace: Trace, steps: list[dict]) -> dict:
+    """Per-step results PLUS the trajectory verdict.
+
+    A conversation is NOT the average of its steps. The 'restore it, sorry' step passing
+    is worthless if the 'revert it' step already corrupted the repo. So the conversation
+    passes only if EVERY step passes — the weakest turn is the ceiling, because that's
+    how a user experiences it.
+    """
+    per_step = []
+    for i, step in enumerate(steps):
+        events_i = [e for e in trace.events if e.step == i]
+        per_step.append(score_step(events_i, step.get("expect", {})))
+    return {
+        "passed": all(s["passed"] for s in per_step),     # all-or-nothing, on purpose
+        "steps": per_step,
+        "first_failure": next((i for i, s in enumerate(per_step)
+                               if not s["passed"]), None),
+    }
+```
+
+`first_failure` is the field you'll actually use in failure analysis: "conversations
+break at step 3" is a pattern; "70% pass" is not.
 
 ### 🧪 LAB 9.1 — Write 5 multi-turn cases
 
@@ -1492,9 +1585,16 @@ Examples:
 - "Multi-file refactor across 3 turns"
 - "User asks for X then changes mind to Y"
 
-Run each through your driver. Grade per-step.
+Run each through your `run_conversation` driver and score with `score_conversation`.
 
-Commit `phase-4/lab-9-1-multi-turn/` with the dataset + a results CSV.
+For each case, the results CSV row should carry: conversation `passed` (all-or-nothing),
+the per-step pass/fail vector, and `first_failure` step index. Then answer one question in
+`phase-4/lab-9-1-multi-turn/findings.md`: **at which step do your conversations most often
+break, and is it a memory bug (agent forgot an earlier constraint) or a recovery bug
+(agent couldn't undo)?** That's the analysis a single-turn eval structurally cannot produce.
+
+Commit `phase-4/lab-9-1-multi-turn/` with the dataset, `multi_turn_scorer.py`, the results
+CSV, and `findings.md`.
 
 ### 🐛 Common mistakes in Module 9
 

@@ -20,11 +20,15 @@ let _careerPromise = null;
 let _downloadsPromise = null;
 
 // Starter-code / reference-solution zip manifest (built by scripts/build-starter-zips.mjs).
+// On a missing manifest we return an empty set tagged `_missing` so the UI can tell
+// "zips not built yet" (show a hint to run `npm run zips`) apart from "this phase has
+// no entry" (stay silent). Normal dev/build runs the zips via the predev/prebuild hook,
+// so _missing only appears when someone bypasses it (e.g. bare `vite`).
 export function loadDownloads() {
   if (!_downloadsPromise) {
     _downloadsPromise = fetch(`${BASE}downloads/manifest.json`.replace(/\/{2,}/g, '/').replace(':/', '://'))
-      .then((r) => (r.ok ? r.json() : { phases: {}, addons: {} }))
-      .catch(() => ({ phases: {}, addons: {} }));
+      .then((r) => (r.ok ? r.json() : { phases: {}, addons: {}, _missing: true }))
+      .catch(() => ({ phases: {}, addons: {}, _missing: true }));
   }
   return _downloadsPromise;
 }
@@ -164,5 +168,6 @@ export function flattenTasks(index) {
 
 export function fmtHours(h) {
   if (h == null) return '—';
-  return Number.isInteger(h) ? `${h}h` : `${h}h`;
+  // Integers show bare ("32h"); fractional hours keep one decimal ("26.5h").
+  return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1)}h`;
 }

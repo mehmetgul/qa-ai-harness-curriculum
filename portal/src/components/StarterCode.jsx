@@ -6,18 +6,38 @@ import { loadDownloads, downloadUrl } from '../lib/curriculum';
 // `kind` = 'phase' | 'addon'; `id` = phase number or addon key.
 export default function StarterCode({ kind = 'phase', id, accentText = 'text-[color:var(--brand)]' }) {
   const [entry, setEntry] = useState(undefined); // undefined = loading, null = none
+  const [manifestMissing, setManifestMissing] = useState(false);
 
   useEffect(() => {
     let live = true;
     loadDownloads().then((m) => {
       if (!live) return;
+      setManifestMissing(Boolean(m._missing));
       const bucket = kind === 'addon' ? m.addons : m.phases;
       setEntry((bucket && bucket[String(id)]) || null);
     });
     return () => { live = false; };
   }, [kind, id]);
 
-  if (entry === undefined || entry === null) return null; // silent if not built yet
+  if (entry === undefined) return null; // still loading
+
+  // Manifest never built (someone ran `vite` without the predev hook) — tell them how
+  // to fix it instead of rendering nothing, which reads as "there is no starter code".
+  if (manifestMissing) {
+    return (
+      <div className="card p-5 sm:p-6 text-sm" style={{ color: 'var(--text-dim)' }}>
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <Package size={18} className={accentText} /> Starter code &amp; reference solution
+        </h2>
+        <p className="mt-2">
+          Download zips haven&apos;t been generated. Run <code>npm run zips</code> in{' '}
+          <code>portal/</code> (or just <code>npm run dev</code>, which builds them first).
+        </p>
+      </div>
+    );
+  }
+
+  if (entry === null) return null; // manifest present, but no entry for this phase
 
   return (
     <div className="card p-5 sm:p-6">
