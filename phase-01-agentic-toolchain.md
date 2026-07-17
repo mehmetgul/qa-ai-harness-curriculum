@@ -1323,7 +1323,7 @@ For richer control on `exit 0` you can print JSON instead — e.g. `{"decision":
 
 We'll wire two hooks into a Node/TS repo: prettier+eslint after every edit, and the test suite before the session can end.
 
-**1. Make a hooks directory and a format script.** (Bash shown; on Windows set `"shell": "powershell"` in the handler or run under Git Bash.)
+**1. Make a hooks directory and a format script.** (Bash shown; **Windows/PowerShell variants are below** — the exit-code contract is identical, only the syntax differs.)
 
 ```bash
 mkdir -p .claude/hooks
@@ -1384,6 +1384,63 @@ exit 2            # Stop + exit 2 = refuse to stop, keep fixing
 ```bash
 chmod +x .claude/hooks/test-gate.sh
 ```
+
+> ### 🪟 Windows / PowerShell variants
+>
+> The repo author is on Windows, and so are many learners — so these aren't an
+> afterthought. The **exit-code contract is identical** (`exit 2` blocks, `exit 0`
+> allows, stderr is surfaced to Claude); only the shell syntax changes. In
+> `settings.json`, point the hook at PowerShell:
+>
+> ```json
+> { "type": "command",
+>   "command": "powershell -NoProfile -File ${CLAUDE_PROJECT_DIR}/.claude/hooks/format.ps1",
+>   "timeout": 60 }
+> ```
+>
+> `.claude/hooks/format.ps1` — note `$LASTEXITCODE` and explicit `exit`, and that the
+> event JSON still arrives on **stdin**:
+>
+> ```powershell
+> $ErrorActionPreference = 'Stop'
+> $event = [Console]::In.ReadToEnd() | ConvertFrom-Json
+> $file  = $event.tool_input.file_path
+> if (-not $file) { exit 0 }
+>
+> # Only act on files we format.
+> if ($file -notmatch '\.(ts|tsx|js|jsx|json|css|md)$') { exit 0 }
+>
+> npx prettier --write $file
+>
+> # Lint; if eslint can't auto-fix, push the errors back to the model with exit 2.
+> $eslintOut = npx eslint --fix $file 2>&1
+> if ($LASTEXITCODE -ne 0) {
+>     [Console]::Error.WriteLine("eslint found problems in $file that need fixing:")
+>     [Console]::Error.WriteLine($eslintOut)
+>     exit 2      # exit 2 surfaces stderr to Claude — same contract as the bash version
+> }
+> exit 0
+> ```
+>
+> `.claude/hooks/test-gate.ps1` (the Stop hook):
+>
+> ```powershell
+> $testOut = npm test --silent 2>&1
+> if ($LASTEXITCODE -eq 0) { exit 0 }   # green — allow stop
+>
+> [Console]::Error.WriteLine("Test suite is RED - you cannot finish yet. Failures:")
+> [Console]::Error.WriteLine(($testOut | Select-Object -Last 30) -join "`n")
+> exit 2      # Stop + exit 2 = refuse to stop, keep fixing
+> ```
+>
+> Two Windows gotchas worth knowing, because they cost an afternoon each:
+> - **`2>&1` on a native exe wraps stderr lines in error records** in PowerShell 5.1 and
+>   can flip `$LASTEXITCODE` semantics — check the exit code explicitly, as above, rather
+>   than trusting `$?`.
+> - **No `chmod` needed** (Windows has no execute bit), but the file must be reachable and
+>   PowerShell's execution policy must allow local scripts — `-File` with a full path via
+>   `${CLAUDE_PROJECT_DIR}` sidesteps most policy friction. If a hook silently no-ops,
+>   run the `.ps1` by hand first to see the real error.
 
 **3. Register both in `.claude/settings.json`** (committed so the whole team gets the gate):
 

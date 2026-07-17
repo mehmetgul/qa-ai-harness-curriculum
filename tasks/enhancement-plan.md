@@ -228,7 +228,7 @@ own thesis.
         large AND the paired test agrees; a large-but-insignificant drop warns as
         "underpowered — NOT evidence of safety", which is the honest reading at
         smoke-test N. Added a plain-English note on what the gate cannot see.
-  - [ ] P5: per-task pass^k instead of averaging seeds away; hierarchical (task→seed)
+  - [x] P5: per-task pass^k instead of averaging seeds away; hierarchical (task→seed)
         bootstrap for the paired CI; state MDE in the eval card — the honest answer to
         "900 runs" really being ~50 paired tasks
   - [x] **DONE** — P5 M6 deep-dive rewritten: "average across seeds" → carry THREE views
@@ -280,7 +280,11 @@ own thesis.
       Deep-link return: **CLAIM REJECTED** — empirically tested (cleared profile,
       deep-linked /phase/3, completed onboarding → landed on Phase 3, not /). Onboarding
       doesn't navigate; the URL survives. No fix added to working behavior.
-- [ ] 4.8 Windows/PowerShell hook variants for P1 labs — LOW priority, deferred.
+- [x] 4.8 **DONE** — Windows/PowerShell hook variants for P1 M6. Full `format.ps1` +
+      `test-gate.ps1` with the identical exit-code contract (2 blocks, stderr surfaced),
+      the settings.json PowerShell handler, and two real gotchas (native-exe `2>&1`
+      flipping `$LASTEXITCODE`; no chmod but execution-policy friction). Logic verified
+      in PowerShell 5.1.
 
 ## Explicitly rejected
 
