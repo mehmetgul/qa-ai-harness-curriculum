@@ -1335,6 +1335,94 @@ pass-rates each time.
 Commit `phase-3/lab-7-2-flakiness.md` with the numbers and your chosen
 thresholds.
 
+### 🎥 DEMO — stop guessing `FAIL_DELTA`; simulate it
+
+"Don't set the threshold below your noise floor" is right but hand-wavy. A QA engineer
+doesn't eyeball a threshold — they measure the false-alarm rate each candidate produces
+and pick from the curve. Running your real eval 500 times to do that would cost a
+fortune, so model the noise instead. Create `phase-3/demos/gate_sim.py`:
+
+```python
+"""Pick FAIL_DELTA by simulating the gate against its own noise, not by taste.
+
+The gate compares this run's pass-rate to a baseline and fails if it dropped more than
+FAIL_DELTA. Under NO real regression, the pass-rate still wobbles from run to run
+(temperature, ties, provider jitter). A too-tight FAIL_DELTA turns that wobble into
+red builds, the team loses trust, and the gate gets disabled — the worst outcome,
+because now nothing is watching.
+
+This asks the empirical question directly: for each candidate FAIL_DELTA, if there is
+NO real regression, how often does the gate cry wolf?
+"""
+import random
+
+random.seed(0)
+
+N_CASES = 24            # your smoke-suite size
+TRUE_PASS_RATE = 0.75   # measured on your baseline
+N_TRIALS = 5000         # simulated CI runs per candidate threshold
+
+
+def one_run_pass_rate(n: int, p: float) -> float:
+    """One eval run: n independent cases each passing with prob p. No real change."""
+    return sum(random.random() < p for _ in range(n)) / n
+
+
+def false_alarm_rate(fail_delta: float) -> float:
+    """Fraction of no-regression runs the gate would WRONGLY fail."""
+    baseline = TRUE_PASS_RATE
+    fires = 0
+    for _ in range(N_TRIALS):
+        rate = one_run_pass_rate(N_CASES, TRUE_PASS_RATE)
+        if rate - baseline <= fail_delta:   # same rule as gate.py
+            fires += 1
+    return fires / N_TRIALS
+
+
+if __name__ == "__main__":
+    for n in (N_CASES, 100):
+        print(f"\nN={n} cases, base rate {TRUE_PASS_RATE:.0%}, {N_TRIALS} simulated runs")
+        print(f"{'FAIL_DELTA':>12}  {'false-alarm rate':>16}")
+        for fd in (-0.02, -0.04, -0.06, -0.08, -0.10, -0.15):
+            fires = sum(one_run_pass_rate(n, TRUE_PASS_RATE) - TRUE_PASS_RATE <= fd
+                        for _ in range(N_TRIALS)) / N_TRIALS
+            flag = "  <- too noisy" if fires > 0.05 else "  ok"
+            print(f"{fd:>12.0%}  {fires:>15.1%}{flag}")
+```
+
+Run it, and read the N=24 block first. ✅ **You should see something uncomfortable:**
+*every* candidate threshold is noisy. Even `FAIL_DELTA = -15%` still cries wolf ~5% of
+the time — a full 15-point drop demanded before the gate fires, and it *still* misfires
+one build in twenty. There is no good threshold at N=24. The knob does not have the
+setting you want.
+
+That's the lesson, and it's the opposite of the reassuring one. A threshold loose enough
+to silence the noise at N=24 is, by the same token, blind to any real regression smaller
+than itself — you cannot tune your way out, because false-alarm rate and miss rate trade
+directly against each other at fixed N. Now read the N=100 block: the same thresholds are
+dramatically quieter. **More cases is the fix the threshold can't be.** (The other fix is
+Module 5's paired `gate.py`, which asks "did specific cases flip?" instead of "did the
+aggregate wobble?" — a categorically more powerful question at the same N.)
+
+Simulation earns its keep precisely here: it doesn't hand you a comfortable number, it
+proves when no number exists and the *design* has to change. That conclusion — "our smoke
+suite is too small to gate on aggregate pass-rate; we need N≥100 or a paired test" — is
+exactly the kind of finding a staff engineer is paid to reach before shipping the gate,
+not after the team has learned to ignore it.
+
+### 🧪 LAB 7.2b — Draw your own gate's operating curve
+
+Adapt `gate_sim.py` to your suite: set `N_CASES` and `TRUE_PASS_RATE` to your real
+measured values, run it, and additionally simulate a *real* 5pp regression (drop
+`TRUE_PASS_RATE` by 0.05 for the "current" run) to get the **miss rate** — how often the
+gate lets a genuine 5pp drop through.
+
+Commit `phase-3/lab-7-2b-gate-curve.md` with: a table of false-alarm rate vs miss rate
+across FAIL_DELTA values, the threshold you chose, and one sentence naming the smallest
+regression your gate can actually catch at your N. If that number is bigger than a
+regression you'd care about, say so — and say what you'd change (more cases, or the
+paired test).
+
 ### 🐛 Common mistakes in Module 7
 
 | Mistake | What goes wrong |

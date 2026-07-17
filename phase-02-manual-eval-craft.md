@@ -745,6 +745,23 @@ Commit `phase-2/lab-4-1-calibration.md` with:
 **Why this matters:** an uncalibrated judge will produce confident-looking
 charts that are noise. Calibration is what turns a vibe into a measurement.
 
+> ⚠️ **The 80% bar has a trap in it, and you should know it now.** Raw agreement is
+> inflated by class imbalance. If 80% of your cases genuinely pass, a broken judge that
+> answers "pass" to *everything* scores **80% agreement** — while catching exactly zero
+> failures, which were the entire reason you built it. The more your SUT improves, the
+> easier this fraud gets.
+>
+> The ≥80% bar is fine as a *first* filter at n=20 — it catches rubric-is-garbage. It is
+> not sufficient to *trust* the judge. Module 10 gives you the honest instruments:
+> **TPR/TNR** (does it catch real failures / clear real passes, measured separately) and
+> **Cohen's κ** (agreement corrected for what chance would produce at your base rate).
+> Before your capstone report quotes any judge-based number, come back and hold your
+> judge to that standard — the capstone rubric checks κ, not raw agreement.
+>
+> Also be suspicious of your gold labels: they're one person's opinion (yours), graded
+> once. Twenty labels from a single annotator is a *bootstrap*, not a gold standard —
+> which is one more reason the bar tightens in Module 10 and again in Phase 5.
+
 ### 🧪 LAB 4.2 — Measure position bias on your task
 
 Run 30 paired comparisons of (treatment, control) outputs through your
@@ -900,16 +917,133 @@ Install: `pip install statsmodels` then run.
 hurts in 1/30), McNemar gives a small p-value — the difference is real
 despite the small N, because the *direction* of the asymmetry is clean.
 
+### 🎥 DEMO — error bars and the question nobody asks: "could I even have seen it?"
+
+Module 1 told you every eval result is statistical. This demo makes that concrete three
+ways, and each is a tool you'll use for the rest of the bootcamp. Create
+`phase-2/demos/error_bars.py`:
+
+```python
+"""Wilson interval, bootstrap CI, and minimum detectable effect — the honesty toolkit.
+
+No dependencies beyond the stdlib. Every function here is small enough to read, which
+is the point: you should never report a number produced by a formula you haven't seen.
+"""
+import math
+import random
+
+random.seed(42)  # reproducible resamples — same discipline as everywhere else
+
+
+# ── 1. Wilson interval: the error bar for a pass rate ───────────────────────────
+#
+# "17/24 passed" is not 70.8%. It is "somewhere around 70%, and with only 24 cases,
+# 'somewhere' is doing a lot of work." Wilson puts honest edges on it. Prefer it over
+# the naive ±1.96*sqrt(p(1-p)/n) formula, which collapses to a zero-width interval at
+# p=0 or p=1 — precisely where small evals love to land.
+
+def wilson_ci(passed: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 1.0)
+    p = passed / n
+    denom = 1 + z**2 / n
+    center = (p + z**2 / (2 * n)) / denom
+    half = (z / denom) * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
+    return (max(0.0, center - half), min(1.0, center + half))
+
+
+# ── 2. Bootstrap CI on a paired difference: works for ANY metric ─────────────────
+#
+# McNemar answers "is the pass-rate difference real?" But your report also has cost,
+# latency, tokens — and there's no tidy named test for "difference in mean cost on
+# paired runs". The bootstrap is the universal fallback: resample your cases WITH
+# replacement, recompute the difference each time, read off the middle 95%.
+
+def bootstrap_ci_paired(diffs: list[float], n_resamples: int = 10_000) -> tuple[float, float]:
+    """diffs[i] = metric(treatment, case i) - metric(control, case i)."""
+    stats = []
+    for _ in range(n_resamples):
+        sample = [random.choice(diffs) for _ in diffs]
+        stats.append(sum(sample) / len(sample))
+    stats.sort()
+    return (stats[int(0.025 * n_resamples)], stats[int(0.975 * n_resamples)])
+
+
+# ── 3. Minimum detectable effect: the question to ask BEFORE spending money ──────
+#
+# Every underpowered study in history was run by someone who skipped this step.
+# MDE answers: "at my N, how big does a real effect have to be before my test will
+# probably (80% of the time) flag it?" If your MDE is 18pp and you care about 5pp
+# effects, your study cannot succeed — before you've spent a dollar, you know.
+
+def mde_paired(n: int, base_rate: float = 0.7, rho: float = 0.0,
+               alpha: float = 1.96, power: float = 0.84) -> float:
+    """Approximate MDE in absolute percentage points for a paired pass/fail design.
+
+    Normal approximation — good enough for a go/no-go planning decision, which is its
+    only job. base_rate is your expected control pass rate.
+
+    rho is the correlation between arms ON THE SAME CASE. rho=0 assumes pairing buys
+    you nothing (worst case); a well-paired design where both arms mostly agree might
+    reach rho~0.5. Report the rho=0 number unless you have last-run data to justify
+    better — planning on an optimistic rho is how underpowered studies get funded.
+    """
+    sd = math.sqrt(2 * base_rate * (1 - base_rate) * (1 - rho))
+    return (alpha + power) * sd / math.sqrt(n)
+
+
+if __name__ == "__main__":
+    print("1) Wilson: what '17/24 passed' honestly means")
+    lo, hi = wilson_ci(17, 24)
+    print(f"   point estimate 70.8%  ->  95% CI [{lo:.1%}, {hi:.1%}]")
+    lo, hi = wilson_ci(170, 240)
+    print(f"   same rate at 10x N   ->  95% CI [{lo:.1%}, {hi:.1%}]\n")
+
+    print("2) Bootstrap: 95% CI on a paired cost difference (fake data)")
+    cost_diffs = [random.gauss(-0.004, 0.01) for _ in range(24)]  # treatment ~cheaper
+    lo, hi = bootstrap_ci_paired(cost_diffs)
+    verdict = "excludes 0 - real" if hi < 0 or lo > 0 else "includes 0 - can't tell at this N"
+    print(f"   mean delta ${sum(cost_diffs)/24:+.4f}/run, CI [${lo:+.4f}, ${hi:+.4f}]  ({verdict})\n")
+
+    print("3) MDE: what your N can actually see (paired, base rate 70%)")
+    print(f"   {'N':>5}  {'worst case (rho=0)':>20}  {'well-paired (rho=0.5)':>22}")
+    for n in (24, 50, 100, 500, 1500):
+        print(f"   {n:>5}  {mde_paired(n):>20.1%}  {mde_paired(n, rho=0.5):>22.1%}")
+```
+
+Run it. ✅ **You should see** the three punchlines in your own terminal:
+
+- 17/24 is not "70.8%" — it's "**anywhere from 51% to 85%**." At 10× the N, the same
+  rate tightens to about ±6pp. That's what N buys, and nothing else buys it.
+- A cost delta whose CI includes zero is a shrug, not a saving — no matter how green the
+  point estimate looks.
+- **At N=24 paired, your minimum detectable effect is 26–37pp** depending on how
+  correlated your arms are. Sit with that: a *quarter of the whole scale* has to move
+  before 24 cases can reliably see it. And the +2.5pp real effect from
+  `examples/three-arm-eval/`? Detecting *that* takes roughly **2,600–5,300 cases**.
+  Effects you'd call "worth shipping" are routinely an order of magnitude below what a
+  small eval can see. Now the Module 3 cliffhanger pays off twice: the two-arm blog post
+  wasn't just dishonest about the control — at its N it could not have measured its own
+  claim in either direction.
+
+One authoring note, because it is the whole module in miniature: while writing this
+demo, the draft prose asserted "at N=24 you can detect ~17pp" — the code says 37. The
+corrected draft then asserted "you'd need 700–1,300 cases for 2.5pp" — the code says
+2,600–5,300. **Two confident, plausible, wrong numbers in a row, from the person writing
+the statistics module.** The number you remember or find reasonable is not the number.
+Run the calculator, paste its output, then write the sentence around it.
+
 ### 🧪 LAB 5.1 — Power your capstone in advance
 
 Before you run your capstone, decide:
 
 - **What absolute difference between treatment and control would matter?**
   (e.g., "+5% would mean my prompt is worth shipping")
-- **Look up that row in the sample-size table above.**
+- **Compute — don't look up — the N you'd need**: run `mde_paired(n)` from the demo for
+  your planned N, and find the N where the MDE drops below your effect of interest.
 - **Commit `phase-2/lab-5-1-power.md`** with:
   - Your minimum effect of interest (MEI)
-  - The N you need to detect it
+  - Your planned N and its computed MDE — and the N you'd *actually* need
   - Your budget in $ for the full eval
   - Whether you'll go paired or independent, and why
 
@@ -1502,6 +1636,44 @@ exercise; the script just gives you a starting point.
 
 **Important:** every iteration is a separate `phase-2/results/run-NNN.csv`.
 Never overwrite. You're building a history you'll need for the report.
+
+### 🧠 Deep dive — the loop you just ran is a p-hacking machine (and the antidote)
+
+Look at what Lab 8.1 actually had you do: measure, patch, re-measure, *on the same 24
+cases*, keeping the version that scored best. That is the correct way to **improve** a
+prompt — and it is simultaneously the textbook way to **manufacture** a fake result.
+Every patch is another draw from the noise distribution; iterate enough and something
+will cross your significance threshold by luck alone. Module 5's common-mistakes table
+called re-running-until-significant "p-hacking" — but the failure doesn't announce
+itself like that. It feels like *engineering*. You were just fixing clusters.
+
+Classical QA has the same trap: tune your flaky-test detector against the same CI
+history you evaluate it on, and it looks brilliant until next month.
+
+The antidote is a **pre-registered confirmation on the hold-out**, and it's why Module 6
+made you sequester those 6 cases before any iteration began:
+
+1. **Iterate freely on the 24 working cases.** That's what they're for. Patch, re-run,
+   patch again — no guilt, no correction needed.
+2. **Declare the final headline BEFORE touching the hold-out.** Write it in your lab
+   notes, literally: *"Confirming: treatment beats control on pass-rate."* One claim,
+   one test, chosen in advance.
+3. **Run the hold-out ONCE, both arms.** Report that number in your capstone alongside
+   the working-set number — including when it's worse, which it usually will be
+   (regression to the mean is not your enemy; it's the truth arriving).
+4. **Then the hold-out is spent.** If you keep iterating afterwards, you need fresh
+   held-out cases. A hold-out you've reacted to is just more training data.
+
+Two disclosures this earns you in the report (Module 9): the number of iterations you
+ran before confirming, and both numbers side by side. "Working set +12pp, hold-out
++7pp, single pre-declared confirmation after 6 iterations" is a *stronger* sentence
+than a bigger unconfirmed number — anyone who has reviewed benchmarks knows exactly
+what an un-confirmed +12pp is worth.
+
+> With 6 hold-out cases the confirmation is directional, not decisive — Module 5's MDE
+> calculator will tell you bluntly what 6 cases can see. That's fine. The discipline is
+> the deliverable here; the capstone rubric checks that the *ritual* happened, not that
+> the tiny hold-out reached significance.
 
 ### 🧪 LAB 8.2 — Compare failure sets across arms
 
