@@ -1,0 +1,18 @@
+[project]
+name = "browser-agent"
+version = "0.1.0"
+description = "Add-on starter — Browser / Computer-Use Agent test harness (fill in the TODOs)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+# a real driver target only; the harness + tests run without these:
+live = ["playwright>=1.40"]
+
+[project.scripts]
+browser-agent = "browser_agent.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1727,6 +1727,39 @@ jobs:
 3. Locally, introduce an obvious bug (e.g. an off-by-one or a hardcoded secret), commit on a branch, and run `bash scripts/ai-review.sh`. Confirm it prints the issue, prints a cost, and **exits non-zero**.
 4. Commit both files. **Done when** a clean diff exits 0 and a buggy diff exits 1 with a printed reason — i.e. Claude gates the merge.
 
+> ### 💸 Before you ship this: cap the spend
+>
+> You just put an LLM in the critical path of every PR, on infrastructure you don't
+> watch in real time. That's a cost-safety problem, and it's the QA-relevant one: an
+> agent that loops on a huge diff, gets retried by a flaky runner, or fires on a
+> 5,000-file dependency bump can quietly run up a bill nobody notices until the invoice.
+> Three guardrails, cheapest first:
+>
+> - **Bound the work per run.** For an agentic invocation, `--max-turns` caps the loop so
+>   a confused agent can't spin. For this one-shot review, cap the *input*: truncate the
+>   diff (`head -c 200000`) and **skip oversized diffs entirely** rather than paying to
+>   review a 400-file refactor Claude can't hold anyway.
+> - **Fail the job on a per-run cost ceiling.** You already parse `total_cost_usd` — gate
+>   on it. This turns a runaway into a failed build (loud, free to notice) instead of a
+>   silent line item:
+>
+>   ```bash
+>   COST=$(echo "$RESP" | jq -r '.total_cost_usd')
+>   MAX_COST=0.50
+>   if awk "BEGIN{exit !($COST > $MAX_COST)}"; then
+>     echo "AI review cost \$$COST exceeded \$$MAX_COST cap — failing job to flag it."
+>     exit 1
+>   fi
+>   ```
+>
+> - **Cap the blast radius at the account.** Set a hard monthly spend limit in the
+>   provider console and a separate CI-only API key, so a bug in *any* workflow can't
+>   drain the whole budget. The console cap is the backstop the code can't bypass.
+>
+> The mindset transfers directly to Phase 5: an unattended eval sweep is the same
+> problem at 100× the volume. `run_grid` checks the budget *before* every call for
+> exactly this reason. Learn the reflex here, on one PR, where a mistake costs cents.
+
 ### 🧪 LAB 7.2 — A tiny SDK agent with a permission guardrail (30 min)
 
 Extend the DEMO's `agent.py` into a deliberately constrained agent and prove the guardrail holds.

@@ -65,6 +65,31 @@ const PROJECTS = [
     skills: ['indirect prompt injection', 'tool poisoning', 'ASR / TUA', 'threat modeling', 'OWASP ASI'],
   },
   {
+    key: 'browser',
+    emoji: '🖱️',
+    title: 'Browser / Computer-Use Agent Harness',
+    lane: 'Agent QA / Automation',
+    time: '~2 weeks',
+    difficulty: 'Medium–Hard',
+    question: 'Does this browser agent click real buttons and reach the goal — or hallucinate UI and get stuck?',
+    different: 'The system under test acts on a page, so it fails in ways a text agent never can: hallucinated selectors, retry loops, right-goal-wrong-element. You score the action sequence against the real DOM — selector validity is a metric no answer-only eval can produce. Closest fit for a classical automation background.',
+    builds: 'Goes deep on Phase 4',
+    stages: [
+      { title: 'Web tasks + DOM', sub: 'goal + selectors', color: C.sky },
+      { title: 'Browser agent', sub: 'clicks · types', color: C.violet },
+      { title: 'Capture actions', sub: 'the trajectory', color: C.cyan },
+      { title: 'Validity + efficiency', sub: 'hallucinated? stuck?', color: C.amber },
+      { title: 'Failure taxonomy', sub: 'by mode', color: C.emerald },
+    ],
+    deliverables: [
+      'Public repo + one-command reproduction',
+      'Web-task suite with DOM fixtures (existing selectors + goal state)',
+      'Trajectory scorers: task success, action efficiency, selector validity, stuck-loop',
+      'Report breaking failures down by mode (hallucination / loop / wrong-element)',
+    ],
+    skills: ['browser-agent trajectories', 'selector validity', 'action efficiency', 'DOM fixtures', 'computer-use failure modes'],
+  },
+  {
     key: 'multimodal',
     emoji: '🎙️',
     title: 'Multimodal / Voice Agent Harness',
@@ -129,7 +154,7 @@ export default function Addons() {
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-2xl font-black"><Sparkles className="text-[color:var(--brand)]" /> Add-on projects</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-dim)' }}>
-            Optional, for after you finish the bootcamp. <b>Pick one or two</b> — you don’t need all four. Each is a second,
+            Optional, for after you finish the bootcamp. <b>Pick one or two</b> — you don’t need them all. Each is a second,
             <i> different</i> harness that shows range and points at a specific job lane. Same 6-layer skeleton, new system under test.
           </p>
         </div>

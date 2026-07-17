@@ -1,6 +1,22 @@
+import { existsSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// Chrome location varies by OS and install. Prefer an explicit CHROME_PATH env var;
+// otherwise probe the usual spots so the smoke test runs on CI/Linux/macOS, not just
+// this one Windows box (the path was hardcoded before, which broke it everywhere else).
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].filter(Boolean);
+const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
+if (!CHROME) {
+  console.error('smoke: no Chrome found. Set CHROME_PATH to your Chrome/Chromium binary.');
+  process.exit(1);
+}
 const BASE = 'http://localhost:4173';
 const OUT = process.env.SHOT_DIR || '.';
 

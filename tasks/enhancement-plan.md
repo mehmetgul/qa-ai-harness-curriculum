@@ -250,25 +250,37 @@ own thesis.
 
 ## Wave 4 — New content closing real 2026 gaps
 
-- [ ] 4.1 **Test the controls, not just the attacks** (deepest content gap; most
-      QA-native thing in the course)
-  - [ ] Egress-allowlist/sandbox lab — exfil ASR → 0 via structural control without
-        touching the model
-  - [ ] HITL approval-gate lab — trigger correctness + the truncated-payload failure
-        the course already narrates (Cursor) but never tests
-  - [ ] Output sanitization / spotlighting; least-privilege as a testable property
-  - [ ] Reframe P6 M3/M4 as "direct injection basics", forward-ref M9 (indirect)
-- [ ] 4.2 Ship interview-prep for real — 6 promised sub-files don't exist; security +
-      governance (the differentiating material) gets 4 of 18 questions; voice gets 0
-- [ ] 4.3 P4 M9 multi-turn — complete `run_conversation`, per-step scoring, one PTY
-      example (currently a `...` stub under a "real agents are multi-turn" headline)
-- [ ] 4.4 Browser/computer-use agent testing — as an **addon** (matches existing addon
-      pattern), not a new P7 module. Plus streaming partial-tool-call parsing lab.
-- [ ] 4.5 CI cost guardrails for unattended agents (P1 M7 box + P3 M9 tie-in)
-- [ ] 4.6 Tool-call args capture & redaction (P4 M5) — args carry secrets/paths
-- [ ] 4.7 Portal: `fmtHours` dead ternary; `smoke.mjs` hardcoded Chrome path →
-      `CHROME_PATH`; empty-downloads UI hint; onboarding deep-link return-to-route
-- [ ] 4.8 Windows/PowerShell hook variants for P1 labs
+- [x] 4.1 **DONE — test the controls, not just the attacks.** P6 M9 gains the
+      prompt-level-vs-structural distinction + two tracked labs: egress allowlist
+      (exfil ASR→0 without touching the model, with the utility check) and HITL gate
+      (trigger correctness + the Cursor full-payload-truncation test). Rubric re-cut:
+      new 6-pt "Security controls tested" row, security/governance cluster now 27pts.
+      M3/M4 reframed as direct-injection basics forward-ref'ing M9. P6 14→16 labs.
+- [x] 4.2 **DONE** — all six interview-prep files shipped (were broken links). 04
+      security/governance is the heaviest with 8 deep questions; the mock script drills
+      the "ASR is 34%, now test the control" pivot. README reframed to a real index.
+- [x] 4.3 **DONE** — P4 M9 multi-turn. Complete `run_conversation` (single-turn loop
+      wrapped over a shared messages list = the conversation memory), full per-step
+      scorer with all-or-nothing conversation verdict + `first_failure`. PTY path
+      described as the same outer loop with a different send/read primitive.
+- [x] 4.4 **DONE** — browser/computer-use addon (`addon-browser-agent`, starter+ref,
+      6 tests, keyless MockBrowserAgent). Headline scorer `selector_validity` catches
+      hallucinated UI; also stuck-loop + efficiency. **Caught my own reproducibility
+      bug**: used Python `hash()` (per-process salted) → switched to hashlib so the
+      aggregate is stable run-to-run (the course's own principle #2). Registered in
+      zip-build + Addons page (now 5 add-ons). Plus P7 M2 streaming partial-tool-call
+      lab: a `ToolCallAccumulator` that never surfaces a truncated `rm -rf /tm` —
+      verified char-by-char, back-to-back calls, and braces-inside-strings.
+- [x] 4.5 **DONE** — CI cost guardrails (P1 M7): --max-turns / truncate+skip oversized
+      diffs, per-run cost ceiling that fails the job, account cap. Tied to P5 run_grid.
+- [x] 4.6 **DONE** — tool-arg redaction (P4 M5): a 4th trace-shape decision; recursive
+      redactor (sk-/AKIA/ghp_/private-key/generic) run at capture time, verified.
+- [x] 4.7 **DONE (mostly)** — `fmtHours` dead ternary fixed; `smoke.mjs` → CHROME_PATH
+      with cross-OS probing; empty-downloads now shows a "run npm run zips" hint.
+      Deep-link return: **CLAIM REJECTED** — empirically tested (cleared profile,
+      deep-linked /phase/3, completed onboarding → landed on Phase 3, not /). Onboarding
+      doesn't navigate; the URL survives. No fix added to working behavior.
+- [ ] 4.8 Windows/PowerShell hook variants for P1 labs — LOW priority, deferred.
 
 ## Explicitly rejected
 

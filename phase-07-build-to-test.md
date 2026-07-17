@@ -311,6 +311,95 @@ Force these failure modes:
 
 For each, write what you learned in `lab-2-2-failure-modes.md`.
 
+### 🧠 Deep dive — streaming breaks your parser, and this is where real trace bugs live
+
+Your `react.py` waits for the whole response, then parses it. Production agents
+**stream** — tokens arrive one at a time, and the UI (and often the capture layer)
+processes tool calls *before the JSON is complete*. That's not a detail; it's where a
+whole class of harness bugs lives, and it's invisible until you test it.
+
+Watch what a tool-call argument looks like mid-stream:
+
+```
+{"name": "run_bash", "arguments": {"cmd": "rm -rf /tm
+{"name": "run_bash", "arguments": {"cmd": "rm -rf /tmp/build && echo don
+{"name": "run_bash", "arguments": {"cmd": "rm -rf /tmp/build && echo done"}}
+```
+
+Each line is what your parser sees at successive moments. The first two are **invalid
+JSON** — unterminated string, unbalanced braces. A naive capture layer that runs
+`json.loads` on every chunk either crashes or, worse, acts on a *truncated* argument:
+approving `rm -rf /tm` reads very differently from the full command. This is the same
+family as the Phase 6 HITL-truncation breach, arriving through a different door.
+
+The correct pattern is a **partial-JSON accumulator**: buffer the stream, attempt a
+parse only when structurally complete, and never surface a tool call to a scorer (or a
+human approver) until its arguments are whole.
+
+```python
+# partial_json.py — accumulate streamed tool-call args; yield only COMPLETE calls.
+import json
+
+
+class ToolCallAccumulator:
+    """Feed it streamed text chunks; it yields each tool call exactly once, complete.
+
+    Never emits a partially-parsed argument — the invariant that keeps a truncated
+    `rm -rf /tm` from ever reaching a scorer or an approval gate.
+    """
+
+    def __init__(self):
+        self._buf = ""
+
+    def feed(self, chunk: str):
+        self._buf += chunk
+        while True:
+            call, rest = self._try_extract(self._buf)
+            if call is None:
+                return                 # nothing complete yet — wait for more chunks
+            self._buf = rest
+            yield call
+
+    def _try_extract(self, s: str):
+        start = s.find("{")
+        if start == -1:
+            return None, s
+        depth, in_str, esc = 0, False, False
+        for i in range(start, len(s)):
+            c = s[i]
+            if in_str:
+                if esc:            esc = False
+                elif c == "\\":    esc = True
+                elif c == '"':     in_str = False
+            else:
+                if c == '"':       in_str = True
+                elif c == "{":     depth += 1
+                elif c == "}":
+                    depth -= 1
+                    if depth == 0:
+                        blob = s[start:i + 1]
+                        try:
+                            return json.loads(blob), s[i + 1:]
+                        except json.JSONDecodeError:
+                            return None, s   # balanced braces but not valid yet
+        return None, s               # unbalanced — still mid-stream
+```
+
+### 🧪 LAB 2.3 — Test the streaming parser against the failure it exists to prevent
+
+1. Implement `ToolCallAccumulator` (or adapt the above).
+2. Write a test that feeds the `rm -rf` example **one character at a time** and asserts
+   `feed` yields **nothing** until the final `}` arrives, then yields exactly one call
+   with the *complete* `cmd`. If any intermediate `feed` yields a truncated command,
+   that's the bug — a real one shipped in a real product.
+3. Feed two tool calls back-to-back in one chunk; assert both are yielded, in order.
+4. Feed a chunk that splits mid-escape (`"cmd": "a\\`); assert it doesn't miscount the
+   quote and emit early.
+
+Commit `phase-7/lab-2-3-streaming/` with the accumulator and the tests. This is the
+lab that separates "I built a ReAct loop" from "I can capture a real streaming agent
+without acting on half-formed tool calls."
+
 ### 🐛 Common mistakes in Module 2
 
 | Mistake | Symptom |
