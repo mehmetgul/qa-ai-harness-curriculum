@@ -10,18 +10,28 @@ your portfolio, not to recite theory.
 > interviewer would ask next. If you can't point to an artifact, that's a gap to close before
 > you apply.
 
-## Files (build these out as you prep)
+## Files
+
+This README is the master bank for a quick pass. Each themed file below goes deeper —
+model answers, the follow-up an interviewer asks next, and the trap questions that are
+really testing your honesty. Do the **[mock-interview-script](mock-interview-script.md)**
+as a timed dry run once you've been through the themes.
 
 ```
 interview-prep/
-├── README.md                ← you are here (the master question bank)
-├── 01-fundamentals.md       ← LLM/agent basics, sampling, tokens, reasoning models
-├── 02-eval-design.md        ← three-arm design, judges, bias, statistics
-├── 03-harness-architecture.md ← drivers, capture, trajectory scoring, the 6 layers
-├── 04-security-governance.md ← injection, ASR, MCP security, ISO/NIST
-├── 05-behavioral.md         ← "tell me about a time…", project walkthrough
-└── mock-interview-script.md ← a 45-min self-run mock with timing
+├── README.md                    ← you are here (the master question bank)
+├── 01-fundamentals.md           ← tokens, sampling, determinism, reasoning models
+├── 02-eval-design.md            ← three-arm design, judges, κ, clustering, MDE, hold-out
+├── 03-harness-architecture.md   ← driver/capture, trajectory scoring, OTel, the 6 layers
+├── 04-security-governance.md    ← direct vs indirect injection, ASR, controls, MCP, voice, ISO/NIST
+├── 05-behavioral.md             ← the null-result story, error-analysis-first, STAR-Q
+└── mock-interview-script.md     ← a timed 45-min self-run mock
 ```
+
+> **Where the interview is won:** [04-security-governance](04-security-governance.md).
+> Almost no self-taught candidate can go three questions deep on indirect injection,
+> testing structural controls, or MCP poisoning — and it's exactly what a 2026 team
+> probes. That file has the depth; the mock script drills the pivot that reads as senior.
 
 ---
 
