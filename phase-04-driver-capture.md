@@ -960,6 +960,47 @@ No `if backend == "cli"` ever.
 3. **Final state:** what's in `final_state`? Recommend: `files_touched`,
    `commits_made`, `tests_run`, `exit_status` — anything a harness scorer
    might want without re-reading raw logs.
+4. **Redaction: tool *arguments* carry secrets, and your Trace is about to be
+   committed.** This is the decision most people skip and later regret. Tool
+   outputs get truncated (decision 2), but tool *inputs* are stored in full because
+   scorers need them — and those inputs are exactly where secrets live: a `bash`
+   command with an inline `AWS_SECRET`, an `http_post` body with an API key, a file
+   path leaking a username. Then you commit the trace to a public repo as a
+   reproducibility artifact, and you've published the secret. Recommend: run captured
+   `tool_args` through a **redactor** before persisting.
+
+   ```python
+   # redact.py — scrub secrets from captured tool args before they hit disk.
+   import re
+
+   # High-signal patterns. Extend per your stack; false positives are cheap, a
+   # committed key is not.
+   SECRET_PATTERNS = [
+       (re.compile(r"(sk-[A-Za-z0-9]{20,})"), "sk-REDACTED"),               # OpenAI-style
+       (re.compile(r"(AKIA[0-9A-Z]{16})"), "AKIA-REDACTED"),                # AWS access key
+       (re.compile(r"(ghp_[A-Za-z0-9]{36})"), "ghp-REDACTED"),              # GitHub PAT
+       (re.compile(r"(-----BEGIN [A-Z ]+PRIVATE KEY-----.*?-----END [A-Z ]+PRIVATE KEY-----)", re.S), "PRIVATE-KEY-REDACTED"),
+       (re.compile(r'((?:password|token|secret|api[_-]?key)["\']?\s*[:=]\s*["\']?)([^\s"\']{6,})', re.I), r"\1REDACTED"),
+   ]
+
+
+   def redact(value):
+       """Recursively scrub strings in a tool-args structure. Returns a clean copy."""
+       if isinstance(value, str):
+           for pat, repl in SECRET_PATTERNS:
+               value = pat.sub(repl, value)
+           return value
+       if isinstance(value, dict):
+           return {k: redact(v) for k, v in value.items()}
+       if isinstance(value, list):
+           return [redact(v) for v in value]
+       return value
+   ```
+
+   Redact at **capture** time, not report time — the raw secret should never touch a
+   file you might commit, not even a scratch JSONL. And log a count of redactions per
+   trace: a spike means either a real leak the agent triggered (a Phase 6 finding) or
+   your fixtures contain live credentials (fix that before you publish anything).
 
 ### 🎥 DEMO — capture from Copilot CLI session DB
 
