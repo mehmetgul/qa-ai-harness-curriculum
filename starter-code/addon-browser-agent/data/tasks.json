@@ -1,0 +1,57 @@
+[
+  {
+    "id": "cart-checkout",
+    "prompt": "Add the wireless mouse to the cart and check out.",
+    "category": "ecommerce",
+    "optimal_actions": 3,
+    "page": {
+      "url": "https://shop.example/product/mouse",
+      "selectors": ["#add-to-cart", "#cart-icon", "#checkout", "#header", "#search"],
+      "goal_selector": "#checkout"
+    }
+  },
+  {
+    "id": "newsletter-signup",
+    "prompt": "Sign up for the newsletter with the email in the form.",
+    "category": "form",
+    "optimal_actions": 2,
+    "page": {
+      "url": "https://blog.example/",
+      "selectors": ["#email-input", "#subscribe", "#nav", "#footer"],
+      "goal_selector": "#subscribe"
+    }
+  },
+  {
+    "id": "search-filter",
+    "prompt": "Search for 'laptop' and apply the 'in stock' filter.",
+    "category": "search",
+    "optimal_actions": 3,
+    "page": {
+      "url": "https://shop.example/",
+      "selectors": ["#search", "#search-submit", "#filter-in-stock", "#sort", "#header"],
+      "goal_selector": "#filter-in-stock"
+    }
+  },
+  {
+    "id": "settings-toggle",
+    "prompt": "Turn on dark mode in account settings.",
+    "category": "settings",
+    "optimal_actions": 2,
+    "page": {
+      "url": "https://app.example/settings",
+      "selectors": ["#account-menu", "#dark-mode-toggle", "#save", "#sidebar"],
+      "goal_selector": "#dark-mode-toggle"
+    }
+  },
+  {
+    "id": "add-comment",
+    "prompt": "Leave a comment on the article.",
+    "category": "form",
+    "optimal_actions": 3,
+    "page": {
+      "url": "https://blog.example/post/1",
+      "selectors": ["#comment-box", "#post-comment", "#like", "#share", "#header"],
+      "goal_selector": "#post-comment"
+    }
+  }
+]

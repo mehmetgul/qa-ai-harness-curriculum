@@ -26,6 +26,7 @@ const ADDON_KEY = {
   'addon-redteam': 'redteam',
   'addon-multimodal': 'multimodal',
   'addon-prod-eval-ci': 'prod',
+  'addon-browser-agent': 'browser',
 };
 
 function walk(dir, base, files = []) {
