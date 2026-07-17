@@ -963,15 +963,34 @@ Unit-test each on minimal fixtures. ≥90% line coverage.
 This is the highest-leverage lab of Phase 5. Skip it and your judge-graded
 numbers are vibes.
 
-1. Pick 20 trace+task pairs from doc-write category.
-2. **Hand-grade them yourself** on 1-5.
-3. Run the judge agent on the same 20.
-4. Compute Spearman correlation + per-grade agreement.
-5. Target: Spearman ≥0.7, exact-grade agreement ≥60%.
-6. If lower → iterate rubric. Add anchor examples. Try a stronger judge model.
+The bar here is **stricter than Phase 2 Module 4's**, on purpose. There you calibrated
+on 20 labels with raw agreement — a first filter, and Phase 2 Module 10 already told you
+why raw agreement flatters a lazy judge under class imbalance. This capstone *publishes*
+judge-graded numbers, so it inherits the Phase 3 Module 11 standard, not the warm-up one.
+An n=20 correlation carries error bars of roughly ±0.3 — "0.74 at n=20" and "0.5" are
+barely distinguishable claims, which is not a foundation you can put under a headline.
+
+1. Pick **50 trace+task pairs**, spread across your task categories — not just
+   doc-write. A judge calibrated on one category and applied to five is calibrated on
+   nothing.
+2. **Hand-grade them yourself** on 1-5, *before* seeing any judge output (grade-then-run,
+   never side-by-side — your own anchoring is a bias too).
+3. Run the judge agent on the same 50.
+4. Compute **Cohen's κ on pass/fail** (grade ≥4 = pass, matching how the report will
+   actually binarize) plus Spearman on the 1-5 grades. κ is the number the eval card
+   quotes; Spearman is diagnostic.
+5. Target: **κ ≥ 0.6** and Spearman ≥ 0.7. Report κ *with its 95% CI* — the bootstrap
+   from Phase 2 Module 5 works fine on paired labels.
+6. If lower → iterate rubric. Add anchor examples. Try a stronger judge model. Log every
+   iteration: the count goes in the report (post-hoc rubric tuning is the judge version
+   of p-hacking, and the honest disclosure is the iteration count).
 
 Commit `phase-5/lab-5-2-judge-calibration.md` with all data + final
-rubric + agreement stats.
+rubric + κ (with CI), Spearman, and iteration count.
+
+> Yes, 50 hand-grades is an hour of tedium. That hour is the difference between "my
+> judge agrees with a human κ=0.64 [0.41, 0.82]" and a chart nobody should believe.
+> Staff engineers are the people who did the tedious hour.
 
 ### 🧪 LAB 5.3 — Pairwise sanity check
 
@@ -996,11 +1015,11 @@ Switch to a stronger judge or stronger rubric.
 
 1. When do you use a property scorer vs a judge agent?
 2. What are the 5 biases of LLM judges and how do you mitigate each?
-3. What Spearman correlation target should you hit between judge and your hand grades?
+3. What calibration targets must the judge hit before its numbers appear in the report, and why is κ the one that gets quoted rather than raw agreement?
 4. Why must judge model family differ from agent model family?
 5. How do you handle a judge that times out?
 
-✅ **Checkpoint:** all property scorers green; judge calibrated to ≥0.7 Spearman → Module 6.
+✅ **Checkpoint:** all property scorers green; judge calibrated to κ ≥ 0.6 (with CI) and Spearman ≥ 0.7 on 50 labels → Module 6.
 
 ---
 
@@ -1120,8 +1139,35 @@ fixture state**. The "seed" here isn't a randomness seed for the model
 task K times to absorb stochasticity.
 
 For caveman vs Copilot CLI: 3 seeds per (task × arm × model) gives you
-some replication without exploding cost. Average across seeds before
-arm comparisons.
+some replication without exploding cost.
+
+**Do NOT average across seeds and move on** — that's the tempting move, and it throws
+away the most caveman-specific signal you have. Averaging turns "this task passes 3/3
+under baseline but 1/3 under treatment" into "0.33 vs 1.0", then the arm comparison
+mushes it in with everything else and the story disappears. But *intermittent* failure
+is exactly how a terse-output instruction would hurt: not by breaking a task outright,
+but by sometimes dropping the one detail that mattered. Phase 4 Module 13 gave you the
+tool for this — **pass^k** ("passes ALL k replicates") is the reliability metric, and a
+task that's flaky under one arm only is a *finding*, not noise to smooth over.
+
+So carry **three views** into the report, not one:
+
+1. **Per-task pass^k by arm** — the reliability view. Report how many tasks are
+   all-pass, mixed, and all-fail under each arm; name the tasks that are mixed under
+   treatment but stable under baseline.
+2. **Paired arm comparison on per-task pass rates** — the effect view (McNemar on
+   majority-pass, as in the reporting layer).
+3. **A CI that respects the nesting.** Your 900 runs are not 900 independent things —
+   they're 50 tasks × 3 seeds × arms, and seeds within a task are correlated. The
+   honest CI **bootstraps over TASKS** (resample the 50 tasks with replacement,
+   carrying each task's seeds along as a block), not over runs. Resampling 900 runs as
+   if independent gives you an interval that's flattering and wrong — it's the same
+   clustering mistake Phase 2 Module 10 flipped a verdict with, wearing a different hat.
+
+And say the quiet part in the eval card: with ~50 paired tasks, compute your MDE (Phase
+2 Module 5's calculator) and print it. "900 runs" sounds like power; ~50 pairs is the
+effective N for the arm comparison, and it can only see large effects. A reviewer who
+finds that out from your card trusts everything else in it more.
 
 ### 🧪 LAB 6.1 — Run 10 tasks × 3 arms × 1 model × 1 seed
 
@@ -1233,7 +1279,10 @@ def generate_report(results_path: Path, out_path: Path):
     for model in sorted({m for m, _ in groups}):
         c = groups.get((model, "control"), [])
         t = groups.get((model, "treatment"), [])
-        # Pair by task_id (assuming 1 seed each, otherwise average first)
+        # Pair by task_id. With multiple seeds, collapse to MAJORITY-pass per task for
+        # this test — but report per-task pass^k separately (Module 6's deep dive):
+        # a task that flips from 3/3 to 1/3 under treatment is a finding this
+        # majority-collapse would hide.
         c_by = {r["task_id"]: r for r in c}
         t_by = {r["task_id"]: r for r in t}
         common = sorted(set(c_by) & set(t_by))
@@ -1474,7 +1523,7 @@ A reviewer (or interviewer, or maintainer of caveman) will ask:
 2. **"What's the CI on the headline number?"** — bootstrap or report McNemar.
 3. **"Did the model change during the run?"** — pinned snapshot? proven?
 4. **"Did the dataset change?"** — git hash on the dataset; pinned.
-5. **"How calibrated is your judge?"** — Spearman + agreement.
+5. **"How calibrated is your judge?"** — κ with CI on 50 labels (+ Spearman as diagnostic), and how many rubric iterations it took.
 6. **"How do you control for prompt length?"** — control arm matched length.
 7. **"What's the variance across seeds?"** — within-seed CI vs between-seed.
 8. **"What does this NOT measure?"** — your honest limitations list.
@@ -2125,8 +2174,10 @@ The report opens with something like:
 > who primarily run multi-step refactors.
 >
 > **Caveats.** N=2 models; pinned snapshots at 2026-07-15. Judge agent
-> calibrated to 0.74 Spearman against human grades. Caveman version SHA
-> `abc123`. See limitations §7 for full details.
+> calibrated at κ=0.64 [0.41, 0.82] on 50 human-graded traces (4 rubric
+> iterations); Spearman 0.74. Caveman version SHA `abc123`. MDE at this
+> N: ~9pp on pass-rate — smaller effects would not have been detected.
+> See limitations §7 for full details.
 
 That's the standard. **Publish.**
 
@@ -2192,12 +2243,12 @@ That's the standard. **Publish.**
 - [ ] ≥50 tasks across 5 categories with pinned fixtures
 - [ ] 3-arm definitions verified end-to-end (Lab 3.2)
 - [ ] All trajectory scorers + property scorers unit-tested
-- [ ] Judge agent calibrated to ≥0.7 Spearman with human grades
+- [ ] Judge agent calibrated to κ ≥ 0.6 (with CI) on ≥50 human grades, iteration count disclosed
 - [ ] Runner handles 900 runs with budget cap, retries, resumability
 - [ ] Full 900-run sweep completed; results.jsonl committed
 - [ ] Report with ≥3 charts, McNemar's, failure clusters, cost analysis, limitations
 - [ ] Reproduction documented in `docs/how_to_reproduce.md`; tested
-- [ ] Bonus: PR/issue opened to caveman with findings (recommended)
+- [ ] Bonus: findings filed upstream — an issue/PR to the agent CLI you tested, or to an eval framework you used (recommended; Phase 8 M4 builds on it)
 - [ ] I can defend each of the 8 reviewer questions from Module 9
 - [ ] My harness scores the trajectory/process (Agent-as-a-Judge), not just the end state
 - [ ] My capstone ships a model/eval card + a quality-bar/SLO policy traced to NIST/ISO

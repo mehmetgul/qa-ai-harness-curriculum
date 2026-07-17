@@ -209,11 +209,18 @@ own thesis.
 
 ## Wave 3 — The rigor thread (what makes graduates defensible)
 
-- [ ] 3.1 Power & variance — ship as *provided tools learners interpret*, not derive
-  - [ ] P2 M5: Wilson CI + bootstrap demo where "always report a CI" is first stated
-  - [ ] MDE calculator ("at N=24 paired you can only detect X pp")
-  - [ ] P3 new M7.5: flaky-gate simulation lab (run 5-case smoke 20×, plot false-fail
-        rate per FAIL_DELTA) — very QA-native; turns a hand-wave into a measurement
+- [x] 3.1 Power & variance — shipped as runnable tools learners interpret.
+  - [x] P2 M5: `error_bars.py` DEMO — Wilson CI, paired bootstrap, and MDE, all stdlib,
+        all verified by running the block. Lands the Module 3 cliffhanger: at N=24 the
+        MDE is 26-37pp, so the 2-arm blog post couldn't have measured its own claim.
+        Includes a self-deprecating authoring note: TWO confident wrong MDE numbers in
+        the draft, both corrected by running the code — the method, demonstrated.
+  - [x] MDE calculator with a `rho` (arm-correlation) parameter so learners report the
+        honest worst-case, not an optimistic paired number.
+  - [x] P3 M7: `gate_sim.py` DEMO + LAB 7.2b — simulate false-alarm vs miss rate per
+        FAIL_DELTA. The verified output is a *stronger* lesson than planned: at N=24 NO
+        threshold is clean (even -15% fires 5.4%), N=100 gets there at -8%. Teaches that
+        the threshold knob can't fix an underpowered suite — design has to change.
   - [x] P3 `gate.py`: McNemar wired in (pulled forward from Wave 3 — it was the same
         defect as a Wave 1 item). Deeper than reported: the baseline stored only a
         **rate**, but a paired test needs per-case outcomes — so the snapshot format
@@ -224,11 +231,22 @@ own thesis.
   - [ ] P5: per-task pass^k instead of averaging seeds away; hierarchical (task→seed)
         bootstrap for the paired CI; state MDE in the eval card — the honest answer to
         "900 runs" really being ~50 paired tasks
-- [ ] 3.2 Hold-out confirmation discipline (P2 M8's patch-and-rerun loop is textbook
-      p-hacking, currently uncorrected). Final headline = one pre-declared test on hold-out.
-- [ ] 3.3 One judge standard: κ on ≥50 labels + CI. P3 M11 uses κ on 40–100; P5 M5
-      regresses to Spearman on n=20 with no acknowledgement. Add base-rate-trap warning
-      to P2 M4 cross-linking P2 M10.
+  - [x] **DONE** — P5 M6 deep-dive rewritten: "average across seeds" → carry THREE views
+        (per-task pass^k reliability, paired McNemar on majority-pass, task-level
+        bootstrap CI that respects the seed nesting). Reporting-layer comment fixed to
+        say "majority-pass, report pass^k separately". Exemplar TL;DR now states MDE
+        (~9pp) and κ-with-CI instead of the old bare Spearman.
+- [x] 3.3 **DONE** — one judge standard. P2 M4 gets a base-rate-trap warning box
+      (all-pass judge scores 80% agreement, catches zero failures) cross-linking M10's
+      TPR/TNR + κ. P5 M5 raised from Spearman-on-20 to κ≥0.6-with-CI on 50 labels,
+      grade-then-run to avoid anchoring, iteration count disclosed. All 6 downstream
+      Spearman references (checkpoint, rubric, exemplar, quiz, reviewer-Q, checklist)
+      updated to match.
+- [x] 3.2 **DONE** — hold-out confirmation. P2 M8 deep-dive names the patch-and-rerun
+      loop as p-hacking that "feels like engineering", with a 4-step pre-registered
+      confirmation ritual on the sequestered hold-out and the two honest disclosures it
+      earns (iteration count + working-set and hold-out numbers side by side).
+      (3.3 judge-standard reconciliation done above, folded under 3.1.)
 
 ## Wave 4 — New content closing real 2026 gaps
 
