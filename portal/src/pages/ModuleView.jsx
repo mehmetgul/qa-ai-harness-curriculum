@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, StickyNote, PartyPopper } from 'lucide-react';
 import { loadPhase, accentOf, resolveSavePath } from '../lib/curriculum';

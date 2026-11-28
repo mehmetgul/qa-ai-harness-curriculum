@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router';
 import { X, LayoutDashboard, Settings as SettingsIcon, Lock, CheckCircle2, NotebookPen, Rocket, Boxes, BookMarked, Briefcase, Sparkles } from 'lucide-react';
 import { useProgress } from '../store/useProgress';
 import { phaseTaskIds, accentOf } from '../lib/curriculum';

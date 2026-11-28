@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, FlaskConical, HelpCircle, Trophy, Flame, Target, Play, Clapperboard, Layers, Clock, Rocket } from 'lucide-react';
 import { useCurriculum } from '../App';

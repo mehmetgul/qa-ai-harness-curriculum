@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Briefcase, Trophy, Link2, ExternalLink, Check, Lightbulb, MessagesSquare, Target } from 'lucide-react';
 import { useCurriculum } from '../App';
