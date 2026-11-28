@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Check } from 'lucide-react';
 import { TASK_META } from './TaskIcon';
 import { useProgress, XP } from '../store/useProgress';

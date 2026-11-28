@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, BookOpen, Clock, FlaskConical, HelpCircle, Trophy, CheckCircle2, ListChecks } from 'lucide-react';
 import { loadPhase, accentOf } from '../lib/curriculum';

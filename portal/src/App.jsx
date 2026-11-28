@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useOutletContext, Outlet } from 'react-router-dom';
+import { Routes, Route, Navigate, useOutletContext, Outlet } from 'react-router';
 import { loadIndex } from './lib/curriculum';
 import { useProgress } from './store/useProgress';
 import Onboarding from './pages/Onboarding';
