@@ -15,7 +15,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "framer-motion": "^11.3.19",
     "highlight.js": "^11.10.0",
     "jszip": "^3.10.1",
